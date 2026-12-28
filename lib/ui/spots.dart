@@ -109,8 +109,13 @@ Future<void> chooseSpot(BuildContext context, AppState state) => showModalBottom
   ),
 );
 
-void openSearch(BuildContext context, AppState state) {
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(state: state)));
+/// [onChosen] runs once a place has been picked.
+void openSearch(BuildContext context, AppState state, [VoidCallback? onChosen]) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SearchScreen(state: state, onChosen: onChosen),
+    ),
+  );
 }
 
 class Welcome extends StatelessWidget {
@@ -160,8 +165,9 @@ class Welcome extends StatelessWidget {
 }
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.state});
+  const SearchScreen({super.key, required this.state, this.onChosen});
   final AppState state;
+  final VoidCallback? onChosen;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -230,6 +236,7 @@ class _SearchScreenState extends State<SearchScreen> {
               leading: const Icon(Icons.place_outlined),
               onTap: () async {
                 Navigator.pop(context);
+                widget.onChosen?.call();
                 await _selectPlace(widget.state, p);
               },
             ),
@@ -308,13 +315,15 @@ class SpotsScreen extends StatelessWidget {
         FilledButton.icon(
           icon: const Icon(Icons.search_rounded),
           label: const Text('Search for a place'),
-          onPressed: () => openSearch(context, state),
+          onPressed: () => openSearch(context, state, onChosen),
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
           icon: const Icon(Icons.my_location_rounded),
           label: const Text('Use my location'),
-          onPressed: () => addCurrentLocation(context, state),
+          onPressed: () async {
+            if (await addCurrentLocation(context, state)) onChosen();
+          },
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(

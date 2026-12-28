@@ -205,8 +205,8 @@ def offline():
         find("Mandurah.*tap to change", wait=30)
         tap("Refresh forecast", scroll=True, wait=30)
         time.sleep(12)
-        sh("input swipe 500 700 500 1900 200")
-        sh("input swipe 500 700 500 1900 200")
+        for _ in range(6):  # back to the top, where the notice is
+            sh("input swipe 500 700 500 1900 200")
         find("No internet|took too long|Showing the saved forecast", scroll=False, wait=30)
         shot("14-offline")
     finally:
@@ -246,7 +246,7 @@ def gps_granted():
         end = time.time() + 60
         while time.time() < end:
             labels = [n[0] for n in nodes() if n[0]]
-            if any(re.search(r"My location.*tap to change", x) for x in labels):
+            if any(re.search(r"My location.*tap to change", x, re.I) for x in labels):
                 shot("16-gps")
                 return
             seen += [x for x in labels if re.search("location|permission|Australia", x, re.I) and x not in seen]
