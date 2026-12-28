@@ -1,6 +1,8 @@
 /// The single observable state behind every screen.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -149,11 +151,12 @@ class AppState extends ChangeNotifier {
       await refresh();
     } else {
       recalculate();
-      await _loadObserved();
+      unawaited(_loadObserved());
     }
   }
 
   /// A bonus on top of the forecast: any failure just leaves it out.
+  /// Never awaited, because this service is often slow or down.
   /// Airports report every half hour, so asking more often gains nothing.
   Future<void> _loadObserved() async {
     final s = spot, checked = _observedChecked;
@@ -165,7 +168,7 @@ class AppState extends ChangeNotifier {
       observed = parseObserved(body, s.latitude, s.longitude, now());
       notifyListeners();
     } on ApiException {
-      return;
+      if (spot?.id == s.id) _observedChecked = null; // Try again next time.
     }
   }
 
@@ -195,7 +198,7 @@ class AppState extends ChangeNotifier {
     }
     // The spot was changed while the request was in flight.
     if (spot?.id != s.id) return refreshIfOld();
-    if (error == null) await _loadObserved();
+    if (error == null) unawaited(_loadObserved());
   }
 
   Future<void> selectSpot(Spot s) async {

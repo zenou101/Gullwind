@@ -15,6 +15,7 @@ import '../services/app_state.dart';
 import '../services/assessment.dart';
 import '../services/format.dart';
 import 'common.dart';
+import 'home.dart' show DayCurve;
 import 'wind_panel.dart';
 
 const bomTides = 'https://www.bom.gov.au/australia/tides/';
@@ -87,16 +88,19 @@ class DayScreen extends StatelessWidget {
                 'Best time: ${timeRange(best.start, best.end, a.location)}',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              for (final r in best.reasons) Text('• $r'),
+              const SizedBox(height: 12),
+              DayCurve(day: day, window: best, location: a.location),
+              const SizedBox(height: 12),
+              for (final r in best.reasons) Text(r),
             ] else ...[
               const Text('No favourable fishing time.', style: TextStyle(fontWeight: FontWeight.w700)),
-              for (final r in day.drawbacks) Text('• $r'),
+              for (final r in day.drawbacks) Text(r),
             ],
             for (final m in day.hazardMessages) Text('⚠ $m', style: const TextStyle(color: amber)),
           ],
         ),
       ),
-      WindPanel(a: a, hours: [for (final h in day.hours) h.data], settings: state.settings),
+      WindPanel(a: a, hours: [for (final h in day.hours) h.data], settings: state.settings, start: best?.start),
       const SectionTitle('Hour by hour'),
       Panel(
         padding: 8,

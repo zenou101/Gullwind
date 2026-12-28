@@ -114,7 +114,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           ),
           bottomNavigationBar: MediaQuery.withClampedTextScaling(
             // Keeps the five labels on one line at very large font sizes.
-            maxScaleFactor: 1.05,
+            maxScaleFactor: 1,
             child: SafeArea(
               minimum: const EdgeInsets.fromLTRB(10, 0, 10, 8),
               child: Glass(

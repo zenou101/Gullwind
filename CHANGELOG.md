@@ -3,7 +3,7 @@
 FishMate is now called Gullwind. It installs over FishMate and keeps your spots, logbook and settings.
 
 - New wind forecast: four weather models blended and corrected against wind measured at 20 Australian airports. In testing the average error one day ahead fell from 5.7 to 4.4 km/h.
-- The wind now comes first: strength, direction, gusts, the likely range, and whether the forecasts agree. Slide along the chart to see any hour.
+- The wind is now on the Home screen: strength, direction, gusts, the likely range, and whether the forecasts agree. Slide along the chart to see any hour.
 - Wind measured at the nearest airport, when one is close enough.
 - Every day shows its wind as a coloured bar.
 - Cleaner screens with less text, and a new icon.

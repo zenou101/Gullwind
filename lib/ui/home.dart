@@ -90,7 +90,7 @@ class HomeScreen extends StatelessWidget {
         Notice('Saved forecast downloaded $updated. It may no longer be accurate.', icon: Icons.history_rounded),
       if (hazards.isNotEmpty && !a.expired)
         Notice(
-          '${hazardous ? 'Hazardous conditions' : 'Weather warning'} today or tomorrow: ${hazards.join('. ')}.',
+          '${hazardous ? 'Hazardous conditions' : 'Take care'} today or tomorrow: ${hazards.join('. ')}.',
           color: hazardous ? bad : amber,
         ),
       _BestCard(state: state, a: a, best: best),
@@ -299,9 +299,7 @@ class _BestCard extends StatelessWidget {
               padding: EdgeInsets.only(top: 10),
               child: Text('Weather only: there is no wave or tide data here.', style: TextStyle(color: textSoft)),
             ),
-          const SizedBox(height: 14),
-          DayCurve(day: b.day, window: w, location: a.location),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           for (final r in w.reasons.take(3)) Text(r),
           for (final c in w.cautions)
             Padding(

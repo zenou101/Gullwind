@@ -26,7 +26,7 @@ String windName(double kmh) {
 }
 
 class WindPanel extends StatefulWidget {
-  const WindPanel({super.key, required this.a, required this.hours, required this.settings, this.observed});
+  const WindPanel({super.key, required this.a, required this.hours, required this.settings, this.observed, this.start});
   final Assessment a;
 
   /// Consecutive hours, the first being the one shown until another is touched.
@@ -34,12 +34,15 @@ class WindPanel extends StatefulWidget {
   final Settings settings;
   final ObservedWind? observed;
 
+  /// The hour to open on, instead of the first.
+  final DateTime? start;
+
   @override
   State<WindPanel> createState() => _WindPanelState();
 }
 
 class _WindPanelState extends State<WindPanel> {
-  DateTime? _picked;
+  late DateTime? _picked = widget.start;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +70,12 @@ class _WindPanelState extends State<WindPanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(current ? 'Wind now' : 'Wind, ${dayName(t, widget.a.today)} ${shortClock(t)}', style: soft),
+                      Text(
+                        current
+                            ? 'Wind now'
+                            : 'Wind ${dayName(t, widget.a.today).replaceFirst('Tod', 'tod').replaceFirst('Tom', 'tom')} at ${shortClock(t)}',
+                        style: soft,
+                      ),
                       const SizedBox(height: 2),
                       Text.rich(
                         TextSpan(
@@ -111,7 +119,7 @@ class _WindPanelState extends State<WindPanel> {
               builder: (context, box) {
                 void pick(double x) {
                   final i = (x / box.maxWidth * (hours.length - 1)).round().clamp(0, hours.length - 1);
-                  setState(() => _picked = i == 0 ? null : hours[i].time);
+                  setState(() => _picked = hours[i].time);
                 }
 
                 return GestureDetector(

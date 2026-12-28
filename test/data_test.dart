@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fishmate/data/api.dart';
@@ -139,6 +140,27 @@ void main() {
       expect(restarted.forecast!.fetchedAt, now);
       expect(restarted.assessment!.stale, isTrue);
       expect(restarted.error, contains('internet'));
+    });
+
+    test('a stuck airport service never holds up the forecast', () async {
+      final state = AppState(
+        store: await memoryStore(),
+        api: OpenMeteoApi(
+          delay: (_) async {},
+          client: MockClient((r) {
+            if (r.url.host == 'aviationweather.gov') return Completer<http.Response>().future;
+            final f = raw(start);
+            return Future.value(http.Response(r.url.host.startsWith('marine') ? f.marine! : f.weather, 200));
+          }),
+        ),
+        notifier: FakeNotifier(),
+        clock: () => now,
+      );
+      await state.start();
+      await state.selectSpot(spot(id: null)).timeout(const Duration(seconds: 5));
+      expect(state.assessment, isNotNull);
+      expect(state.loading, isFalse);
+      expect(state.observed, isNull);
     });
 
     test('a recent cache avoids another request', () async {
