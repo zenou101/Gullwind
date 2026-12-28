@@ -106,6 +106,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('tab labels stay small enough at very large text', (tester) async {
+    final state = await ready(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(GullwindApp(state: state));
+    await settle(tester);
+    final label = find.descendant(of: find.byType(NavigationBar), matching: find.text('Logbook'));
+    expect(MediaQuery.textScalerOf(tester.element(label)).scale(10), lessThanOrEqualTo(10.5));
+  });
+
   testWidgets('a refused location permission explains what to do', (tester) async {
     late AppState state;
     await tester.runAsync(() async {

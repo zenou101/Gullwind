@@ -22,7 +22,7 @@ typedef ModelWind = ({double weight, double? speed, double? direction, double? g
 enum Agreement {
   close('Forecasts agree closely'),
   fair('Forecasts mostly agree'),
-  poor('Forecasts disagree, so check again closer to the day');
+  poor('Forecasts disagree, so this is less certain');
 
   const Agreement(this.label);
   final String label;

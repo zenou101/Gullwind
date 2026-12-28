@@ -112,18 +112,19 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               },
             ),
           ),
-          bottomNavigationBar: MediaQuery.withClampedTextScaling(
-            // Keeps the five labels on one line at very large font sizes.
-            maxScaleFactor: 1,
-            child: SafeArea(
-              minimum: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-              child: Glass(
-                radius: 34,
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeBottom: true,
-                  // Without this the bar reserves room for the status bar.
-                  removeTop: true,
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+            child: Glass(
+              radius: 34,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                // Without this the bar reserves room for the status bar.
+                removeTop: true,
+                // Keeps the five labels on one line at very large font sizes.
+                // Inside removePadding, which would otherwise undo it.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.05,
                   child: NavigationBar(
                     selectedIndex: _tab,
                     onDestinationSelected: (i) => setState(() => _tab = i),
