@@ -1,39 +1,19 @@
-# Test report, FishMate 1.0.0 (28 December 2026)
+# Test report, FishMate 1.1.0 (28 December 2026)
 
 ## Automated tests
 
-`flutter analyze`: no issues. `flutter test`: 62 of 62 passed (scoring, windows, hazards, missing data, daylight saving, sun and moon, network retries, offline cache, logbook, personalisation, alerts, update check, layouts at three screen sizes and two text scales).
+`flutter analyze`: no issues. `flutter test`: 67 of 67 passed (scoring, windows, hazards, missing data, daylight saving, sun and moon, network retries, offline cache, logbook, personalisation, alerts, update check, weather map grid, layouts at three screen sizes and two text scales).
 
-## Emulator tests (Android 10 and Android 15, GitHub Actions)
+## Emulator tests (Android 10 and Android 15)
 
-**The released APK (commit 6842662) had not finished its emulator run when it was published.** See the [Actions page](https://github.com/zenou101/FishMate/actions/runs/52245118410) for that run.
-
-The last completed run was one commit earlier, on both Android versions:
-
-| Check | Result |
-|---|---|
-| Install and first launch | Passed |
-| Location permission refused | Passed |
-| Live forecast for a popular place | Passed |
-| Spoken forecast button | Passed (no error shown; audio not listened to) |
-| Seven-day and day detail | Passed |
-| Logbook entry with no fish | Passed |
-| Notification permission and settings | Passed |
-| Update check | Passed |
-| Data kept after reinstalling over the top | Passed |
-| Offline, cached forecast | Passed on Android 15; failed on Android 10 because the test did not scroll back up far enough |
-| Large system text | Passed |
-| GPS location | Failed: the location was added, but the test's text match was case-sensitive |
-| Search from the Spots tab | Failed: the app stayed on Spots. Changed in the released commit, not yet verified |
-| Crashes or "not responding" in the log | None |
-
-**Update:** the released 1.0.0 run finished later the same day and passed every check above on Android 10 and Android 15.
+Every check passed on both versions for the released build ([run](https://github.com/zenou101/FishMate/actions/runs/52252778503)): install, location refused, live forecast, spoken forecast button, seven-day and day detail, weather map (wind with animation on, waves with it off), place search, logbook, notification settings, update check, data kept after reinstall, offline, large text, GPS location, and no crashes.
 
 ## Not tested
 
-- A physical phone
+- A physical phone, including how smoothly the map animates and its battery use
+- The rain and temperature map layers on screen, the map's play button and tapping the map
 - Delivery of a background notification (only the decision logic has unit tests)
 - Audio output
-- Upgrading from an earlier version (this is the first)
+- Installing 1.1.0 over 1.0.0 (same signing key and a higher version number, so it is expected to work)
 - External links other than one Windy address
 - The APK signed with the release key, as distributed (emulator runs use the same build with a test signature)
