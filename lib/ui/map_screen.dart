@@ -465,7 +465,7 @@ class _Particle {
 }
 
 class _WeatherLayerState extends State<_WeatherLayer> with SingleTickerProviderStateMixin {
-  static const _count = 420, _length = 12, _life = 90;
+  static const _count = 240, _length = 12, _life = 90;
   final _random = math.Random();
   final _particles = List.generate(_count, (_) => _Particle());
   final _frame = ValueNotifier(0);
@@ -527,7 +527,7 @@ class _WeatherLayerState extends State<_WeatherLayer> with SingleTickerProviderS
       ((_screen.height - _area.top) / _area.height).clamp(0, 1),
     );
     // Screen pixels a second for each km/h of wind or metre of wave.
-    final scale = widget.grid.layer == MapLayer.waves ? 16.0 : 2.2;
+    final scale = widget.grid.layer == MapLayer.waves ? 11.0 : 1.4;
     for (final p in _particles) {
       final at = p.trail.isEmpty ? null : p.trail.last;
       final flow = at == null ? null : widget.grid.flow(widget.hour, at.dx, at.dy);
@@ -609,8 +609,8 @@ class _WeatherPainter extends CustomPainter {
         ui.PointMode.lines,
         bands[i],
         Paint()
-          ..color = Colors.white.withValues(alpha: const [0.2, 0.5, 0.9][i])
-          ..strokeWidth = 1.2 + i * 0.5
+          ..color = Colors.white.withValues(alpha: const [0.12, 0.3, 0.65][i])
+          ..strokeWidth = 1 + i * 0.4
           ..strokeCap = StrokeCap.round,
       );
     }
