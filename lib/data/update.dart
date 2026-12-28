@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'api.dart';
 
-const repository = 'zenou101/FishMate';
+const repository = 'zenou101/Gullwind';
 
 class Release {
   const Release(this.version, this.notes, this.apkUrl, this.pageUrl);

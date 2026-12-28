@@ -15,7 +15,7 @@ An Android app that shows Australian recreational fishers the best upcoming time
 
 ## Install
 
-1. On your Android phone (7.0 or later), open the [latest release](https://github.com/zenou101/FishMate/releases/latest).
+1. On your Android phone (7.0 or later), open the [latest release](https://github.com/zenou101/Gullwind/releases/latest).
 2. Download `Gullwind-<version>.apk`.
 3. Open the file. Android asks you to allow installs from your browser; allow it, then tap **Install**.
 

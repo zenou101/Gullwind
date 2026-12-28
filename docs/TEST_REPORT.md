@@ -6,7 +6,7 @@
 
 ## Emulator tests (Android 10 and Android 15)
 
-Every check passed on both versions for the released build ([run](https://github.com/zenou101/FishMate/actions/runs/52269346206)): install, location refused, live forecast, spoken forecast button, seven-day and day detail, all four weather map layers, place search, logbook, notification settings, update check, data kept after reinstall, offline, large text, GPS location, and no crashes.
+Every check passed on both versions for the released build ([run](https://github.com/zenou101/Gullwind/actions/runs/52269346206)): install, location refused, live forecast, spoken forecast button, seven-day and day detail, all four weather map layers, place search, logbook, notification settings, update check, data kept after reinstall, offline, large text, GPS location, and no crashes.
 
 ## Wind accuracy
 
