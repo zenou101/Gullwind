@@ -37,5 +37,5 @@ Each release includes a `.sha256` checksum. Updates install over the top and kee
 - Wind direction relative to the shoreline is not scored, because the app does not know which way a spot faces.
 - Android may delay or skip background checks, especially with battery saving on.
 - Official fisheries and Bureau links could not all be checked automatically (several sites refuse automated requests). Tap them to confirm they open.
-- The Windy links use an address format that Windy does not formally document.
+- The Windy links use an address format that Windy does not formally document. It opened correctly at Fremantle on 28 December 2026.
 - iOS has not been built or tested.
