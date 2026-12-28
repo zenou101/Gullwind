@@ -48,7 +48,7 @@ class MethodProfile {
 
   final Map<String, double> weights;
 
-  /// If any of these cannot be computed the hour is "insufficient data".
+  /// If any of these cannot be computed the score is marked "weather only".
   final Set<String> essential;
 
   /// Wind (km/h) scoring 100 at or below [windGood] and 0 at [windBad].

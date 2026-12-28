@@ -34,7 +34,7 @@ class ForecastScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: state.refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           SectionTitle('${state.spot!.name}: next 7 days'),
           if (a.stale) Notice('Saved forecast downloaded $updated.', icon: Icons.history_rounded),
@@ -109,7 +109,7 @@ class _DayCard extends StatelessWidget {
             ),
           const Text(
             'Tap for hour by hour',
-            style: TextStyle(color: emerald, fontWeight: FontWeight.w600),
+            style: TextStyle(color: lagoon, fontWeight: FontWeight.w600),
           ),
         ],
       ),

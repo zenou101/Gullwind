@@ -5,7 +5,6 @@ import 'dart:math' as math;
 
 import 'package:timezone/timezone.dart' as tz;
 
-import 'profiles.dart';
 import 'scoring.dart';
 
 class FishingWindow {
@@ -19,6 +18,7 @@ class FishingWindow {
   int get score => average.round();
   int get minimum => hours.map((h) => h.score!).reduce(math.min);
   Rating get rating => Rating.of(score);
+  bool get weatherOnly => hours.any((h) => h.weatherOnly);
 
   double get _spread {
     final a = average;
@@ -101,8 +101,7 @@ class DaySummary {
     final daytime = hours.where((h) => h.daylight).toList();
     if (daytime.isEmpty) return const ['No daylight hours are left today.'];
     if (daytime.every((h) => h.score == null)) {
-      final missing = {for (final h in daytime) ...h.missingEssential};
-      return ['Essential forecast data is missing: ${missing.map((m) => Factor.labels[m]!.toLowerCase()).join(', ')}.'];
+      return const ['There is no wind forecast for this day yet.'];
     }
     final worst = <String, FactorScore>{};
     final count = <String, int>{};
@@ -114,7 +113,10 @@ class DaySummary {
     }
     final ids = count.keys.toList()
       ..sort((a, b) => (count[b]! * worst[b]!.weight).compareTo(count[a]! * worst[a]!.weight));
-    return [for (final id in ids.take(3)) _sentence(worst[id]!.note)];
+    return [
+      if (daytime.any((h) => h.weatherOnly)) 'No wave or tide data here, so this is based on the weather.',
+      for (final id in ids.take(3)) _sentence(worst[id]!.note),
+    ];
   }
 }
 

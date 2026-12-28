@@ -2,7 +2,7 @@
 
 FishMate has no accounts, no advertising and no tracking. Your spots, logbook, photos and settings stay on this phone.
 
-To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). Place searches send the words you type to Open-Meteo. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
+To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). Place searches send the words you type to Open-Meteo. The Map tab sends the corners of the area you are looking at to Open-Meteo, and downloads map pictures from OpenStreetMap (openstreetmap.org), which can tell roughly which area you are viewing. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
 
 Opening Windy, the Bureau of Meteorology or a fisheries website hands you to your web browser, and that site's own privacy policy applies. A Windy link contains the spot's coordinates.
 

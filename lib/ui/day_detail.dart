@@ -401,7 +401,7 @@ class _LinePainter extends CustomPainter {
     canvas.drawLine(Offset.zero, Offset(size.width, 0), grid);
     canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), grid);
     final line = Paint()
-      ..color = emerald
+      ..color = lagoon
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeJoin = StrokeJoin.round;

@@ -1,7 +1,10 @@
 /// The home screen: are conditions good, when to go, what to expect, any hazard.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../data/species.dart';
 import '../engine/astro.dart';
@@ -31,7 +34,7 @@ class HomeScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: state.refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           _SpotSelector(state: state),
           if (state.error != null)
@@ -189,7 +192,7 @@ class _SpotSelector extends StatelessWidget {
           onTap: () => chooseSpot(context, state),
           child: Row(
             children: [
-              const Icon(Icons.place_outlined, color: emerald, size: 30),
+              const Icon(Icons.place_outlined, color: lagoon, size: 30),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -280,7 +283,7 @@ class _BestCard extends StatelessWidget {
     final w = b.window;
     final when = dayName(b.day.date, a.today);
     return Panel(
-      border: ratingColor(w.rating).withValues(alpha: 0.5),
+      border: ratingColor(w.rating).withValues(alpha: 0.6),
       onTap: () => openDay(context, state, b.day.date),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,6 +297,13 @@ class _BestCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           RatingBadge(w.rating, score: w.score),
+          if (w.weatherOnly)
+            const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: Text('Weather only: there is no wave or tide data here.', style: TextStyle(color: textSoft)),
+            ),
+          const SizedBox(height: 14),
+          DayCurve(day: b.day, window: w, location: a.location),
           const SizedBox(height: 14),
           for (final r in w.reasons)
             Padding(
@@ -325,6 +335,100 @@ class _BestCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The day's hourly scores drawn as a swell, with the best window lit.
+class DayCurve extends StatelessWidget {
+  const DayCurve({super.key, required this.day, required this.window, required this.location});
+  final DaySummary day;
+  final FishingWindow window;
+  final tz.Location location;
+
+  @override
+  Widget build(BuildContext context) {
+    final hours = day.hours.where((h) => h.score != null).toList();
+    if (hours.length < 4) return const SizedBox.shrink();
+    String at(DateTime t) => shortClock(local(t, location));
+    return Semantics(
+      label: 'Suitability through the day, highest ${timeRange(window.start, window.end, location)}',
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 76,
+            width: double.infinity,
+            child: CustomPaint(painter: _CurvePainter(hours, window)),
+          ),
+          // The same times are written large above, so these stay small.
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(at(hours.first.time), style: const TextStyle(color: textSoft, fontSize: 14)),
+                Text(at(hours[hours.length ~/ 2].time), style: const TextStyle(color: textSoft, fontSize: 14)),
+                Text(at(hours.last.time), style: const TextStyle(color: textSoft, fontSize: 14)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CurvePainter extends CustomPainter {
+  _CurvePainter(this.hours, this.window);
+  final List<HourScore> hours;
+  final FishingWindow window;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Offset point(int i) =>
+        Offset(size.width * i / (hours.length - 1), 4 + (size.height - 8) * (1 - hours[i].score! / 100));
+    final line = Path()..moveTo(0, point(0).dy);
+    for (var i = 1; i < hours.length; i++) {
+      final a = point(i - 1), b = point(i), mid = (a.dx + b.dx) / 2;
+      line.cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
+    }
+    final water = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    final rect = Offset.zero & size;
+    canvas.drawPath(
+      water,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x556BEBDD), Color(0x056BEBDD)],
+        ).createShader(rect),
+    );
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..color = const Color(0x886BEBDD);
+    canvas.drawPath(line, stroke);
+    // Redraw the chosen hours brighter.
+    var first = hours.indexWhere((h) => !h.time.isBefore(window.start));
+    var last = hours.lastIndexWhere((h) => h.time.isBefore(window.end));
+    if (first < 0 || last < 0) return;
+    final left = point(first).dx, right = point(math.min(hours.length - 1, last + 1)).dx;
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(left, 0, right, size.height));
+    canvas.drawPath(water, Paint()..color = const Color(0x40FFA27F));
+    canvas.drawPath(
+      line,
+      stroke
+        ..color = dawn
+        ..strokeWidth = 4,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CurvePainter old) => old.hours != hours || old.window != window;
 }
 
 class _Conditions extends StatelessWidget {

@@ -16,7 +16,7 @@ enum Rating {
   fair('Fair'),
   poor('Poor'),
   veryPoor('Very poor'),
-  insufficient('Insufficient data');
+  insufficient('No forecast');
 
   const Rating(this.label);
   final String label;
@@ -68,8 +68,11 @@ class HourScore {
   final List<String> missingOptional;
   final List<Hazard> hazards;
 
-  /// Null when essential data is missing.
+  /// Null only when there is no wind forecast at all.
   final int? score;
+
+  /// Sea data this method relies on is missing, so the score rests on weather.
+  bool get weatherOnly => score != null && missingEssential.isNotEmpty;
 
   /// True from one hour before sunrise to one hour after sunset.
   final bool daylight;
@@ -97,6 +100,8 @@ class HourScore {
     daylight: daylight,
   );
 }
+
+const _waveCritical = {FishingMethod.rock, FishingMethod.boat, FishingMethod.offshore, FishingMethod.kayak};
 
 double _ramp(double value, double good, double bad) => (100 * (bad - value) / (bad - good)).clamp(0, 100).toDouble();
 
@@ -255,13 +260,17 @@ class ScoringEngine {
     );
 
     int? score;
-    if (missingEssential.isEmpty && factors.isNotEmpty) {
+    // Wind is the one thing no estimate can do without.
+    if (wind != null) {
       var sum = 0.0, weight = 0.0;
       for (final f in factors) {
         sum += f.score * f.weight;
         weight += f.weight;
       }
       score = (sum / weight).round();
+      // Out on the water or the rocks, unknown waves must never look like a
+      // good day: hold the score below "Good" so it is not recommended.
+      if (wave == null && _waveCritical.contains(method)) score = math.min(score, 69);
     }
 
     return HourScore(

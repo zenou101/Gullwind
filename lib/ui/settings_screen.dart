@@ -69,7 +69,7 @@ class SettingsScreen extends StatelessWidget {
 
     Widget choice(String title, String value, VoidCallback onTap) => ListTile(
       title: Text(title),
-      subtitle: Text(value, style: const TextStyle(color: emerald)),
+      subtitle: Text(value, style: const TextStyle(color: lagoon)),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap,
     );

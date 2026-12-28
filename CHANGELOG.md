@@ -1,3 +1,9 @@
+# FishMate 1.1.0
+
+- New Map tab: animated wind, waves, rain and temperature for the next three days.
+- New glass design with an ocean dawn colour scheme, and a chart of the day's best hours.
+- Places without wave or tide data are now scored from the weather and labelled "weather only", instead of showing no rating. On rocks, boats and kayaks, unknown waves are never rated Good.
+
 # FishMate 1.0.0
 
 First release.

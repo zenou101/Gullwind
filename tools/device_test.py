@@ -136,7 +136,7 @@ def voice():
 
 def forecast_and_day():
     restart()
-    tap(r"Forecast.*Tab 2 of 4")
+    tap(r"Forecast.*Tab 2 of 5")
     find("next 7 days")
     shot("06-forecast")
     tap("Tap for hour by hour", scroll=True)
@@ -146,9 +146,22 @@ def forecast_and_day():
     shot("08-day-detail")
 
 
+def weather_map():
+    restart()
+    tap(r"Map.*Tab 3 of 5")
+    find(r"\d:00", wait=60)  # the time bar shows an hour once data arrives
+    time.sleep(10)  # let the map tiles finish
+    shot("14-map-wind")
+    tap(r"^Waves")
+    time.sleep(10)
+    shot("15-map-waves")
+    if any("could not be updated" in n[0] for n in nodes()):
+        raise AssertionError("map data failed to load")
+
+
 def search():
     restart()
-    tap(r"Spots.*Tab 3 of 4")
+    tap(r"Spots.*Tab 4 of 5")
     tap("Search for a place")
     find(r"^Search$", wait=15)
     time.sleep(2)  # the text box takes focus by itself
@@ -161,7 +174,7 @@ def search():
 
 def logbook():
     restart()
-    tap(r"Logbook.*Tab 4 of 4")
+    tap(r"Logbook.*Tab 5 of 5")
     tap("Record a fishing trip")
     find("How many fish|New trip")
     tap("Save trip", scroll=True)
@@ -192,7 +205,7 @@ def persistence_and_upgrade():
     adb("install", "-r", apk)
     launch()
     find("Mandurah.*tap to change", wait=40)
-    tap(r"Logbook.*Tab 4 of 4")
+    tap(r"Logbook.*Tab 5 of 5")
     find("1 trips", wait=15)
 
 
@@ -264,7 +277,7 @@ sh("settings put secure immersive_mode_confirmations confirmed")
 sh("settings put global hide_error_dialogs 1")
 time.sleep(45)
 adb("logcat", "-c", check=False)
-for fn in (install, gps_denied, popular_place, voice, forecast_and_day, search, logbook, notifications,
+for fn in (install, gps_denied, popular_place, voice, forecast_and_day, weather_map, search, logbook, notifications,
            update_check, persistence_and_upgrade, offline, large_text, gps_granted):
     step(fn.__name__, fn)
 

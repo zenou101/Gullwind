@@ -27,6 +27,8 @@ The last completed run was one commit earlier, on both Android versions:
 | Search from the Spots tab | Failed: the app stayed on Spots. Changed in the released commit, not yet verified |
 | Crashes or "not responding" in the log | None |
 
+**Update:** the released 1.0.0 run finished later the same day and passed every check above on Android 10 and Android 15.
+
 ## Not tested
 
 - A physical phone

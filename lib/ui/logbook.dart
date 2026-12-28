@@ -23,7 +23,7 @@ class LogbookScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final stats = state.stats();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
@@ -57,7 +57,7 @@ class LogbookScreen extends StatelessWidget {
                         ? 'Nothing caught'
                         : '${r.trip.count} caught${r.trip.caughtSpecies.isEmpty ? '' : ': ${r.trip.caughtSpecies}'}',
                   ),
-                  const Text('Tap to change or delete', style: TextStyle(color: emerald, fontSize: 15)),
+                  const Text('Tap to change or delete', style: TextStyle(color: lagoon, fontSize: 15)),
                 ],
               ),
             ),

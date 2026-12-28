@@ -81,6 +81,9 @@ class OpenMeteoApi {
     throw ApiException('$error');
   }
 
+  /// A GET with the same retries and messages, for the weather map.
+  Future<String> get(Uri uri) => _get(uri);
+
   Future<RawForecast> fetch(double lat, double lon) async {
     // About 100 m precision: enough for the forecast grid, less identifying.
     final common = <String, String>{

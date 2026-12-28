@@ -36,7 +36,7 @@ These are preliminary heuristics, not scientific catch probabilities. Edit them 
 
 ## Missing data
 
-Each method names essential factors. If one cannot be computed, the hour has no score and is shown as "Insufficient data".
+Each method names essential factors. If wave or tide data is missing (inland, or away from the model's sea cells), the hour is scored from the factors that exist and labelled "weather only". For rock, boat, offshore and kayak fishing, unknown waves cap the score at 69, so the hour is never recommended. Only a missing wind forecast leaves an hour without a score.
 
 - Beach, jetty, rock: wind, gusts, waves, tide
 - Boat, offshore, kayak: wind, gusts, waves

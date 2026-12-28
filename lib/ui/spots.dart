@@ -124,7 +124,7 @@ class Welcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(20),
+    padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
     children: [
       const Center(child: Logo(size: 96)),
       const SizedBox(height: 16),
@@ -259,7 +259,7 @@ class SpotsScreen extends StatelessWidget {
     final recent = state.spots.where((s) => !s.favourite).take(8).toList();
     Widget tile(Spot s) => Panel(
       padding: 8,
-      border: s.id == state.spot?.id ? emerald : null,
+      border: s.id == state.spot?.id ? lagoon : null,
       child: Column(
         children: [
           ListTile(
@@ -310,7 +310,7 @@ class SpotsScreen extends StatelessWidget {
     );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         FilledButton.icon(
           icon: const Icon(Icons.search_rounded),

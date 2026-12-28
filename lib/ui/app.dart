@@ -8,6 +8,7 @@ import 'common.dart';
 import 'forecast.dart';
 import 'home.dart';
 import 'logbook.dart';
+import 'map_screen.dart';
 import 'settings_screen.dart';
 import 'spots.dart';
 
@@ -76,6 +77,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       child: ListenableBuilder(
         listenable: state,
         builder: (context, _) => Scaffold(
+          extendBody: true,
           appBar: AppBar(
             title: _tab == 0
                 ? const Row(
@@ -85,7 +87,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       Flexible(child: Text('FishMate', overflow: TextOverflow.ellipsis)),
                     ],
                   )
-                : Text(const ['', 'Forecast', 'Fishing spots', 'Logbook'][_tab]),
+                : Text(const ['', 'Forecast', 'Map', 'Fishing spots', 'Logbook'][_tab]),
             actions: [
               IconButton(
                 tooltip: 'Settings',
@@ -97,30 +99,50 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               const SizedBox(width: 8),
             ],
           ),
-          body: SafeArea(
-            child: switch (_tab) {
-              0 => HomeScreen(state: state),
-              1 => ForecastScreen(state: state),
-              2 => SpotsScreen(state: state, onChosen: () => setState(() => _tab = 0)),
-              _ => LogbookScreen(state: state),
-            },
+          // Lists scroll on under the glass bar; the builder passes its height down.
+          body: Builder(
+            builder: (context) => SafeArea(
+              bottom: false,
+              child: switch (_tab) {
+                0 => HomeScreen(state: state),
+                1 => ForecastScreen(state: state),
+                2 => MapScreen(state: state),
+                3 => SpotsScreen(state: state, onChosen: () => setState(() => _tab = 0)),
+                _ => LogbookScreen(state: state),
+              },
+            ),
           ),
           bottomNavigationBar: MediaQuery.withClampedTextScaling(
-            // Keeps the four labels on one line at very large font sizes.
-            maxScaleFactor: 1.3,
-            child: NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: (i) => setState(() => _tab = i),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Home',
+            // Keeps the five labels on one line at very large font sizes.
+            maxScaleFactor: 1.15,
+            child: SafeArea(
+              minimum: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+              child: Glass(
+                radius: 34,
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: true,
+                  child: NavigationBar(
+                    selectedIndex: _tab,
+                    onDestinationSelected: (i) => setState(() => _tab = i),
+                    destinations: const [
+                      NavigationDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home_rounded),
+                        label: 'Home',
+                      ),
+                      NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Forecast'),
+                      NavigationDestination(
+                        icon: Icon(Icons.map_outlined),
+                        selectedIcon: Icon(Icons.map),
+                        label: 'Map',
+                      ),
+                      NavigationDestination(icon: Icon(Icons.place_outlined), label: 'Spots'),
+                      NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Logbook'),
+                    ],
+                  ),
                 ),
-                NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Forecast'),
-                NavigationDestination(icon: Icon(Icons.place_outlined), label: 'Spots'),
-                NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Logbook'),
-              ],
+              ),
             ),
           ),
         ),

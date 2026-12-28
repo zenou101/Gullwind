@@ -1,28 +1,36 @@
 /// Theme, colours and the shared building blocks of every screen.
 library;
 
+import 'dart:ui';
+
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../engine/scoring.dart';
 
-const background = Color(0xFF000000);
-const card = Color(0xFF121212);
-const cardAlt = Color(0xFF1C1C1E);
-const textMain = Color(0xFFF2F2F7);
-const textSoft = Color(0xFFAEAEB2);
-const emerald = Color(0xFF34D399);
-const good = Color(0xFF4ADE80);
-const amber = Color(0xFFFBBF24);
-const bad = Color(0xFFF87171);
+/// The sea before sunrise: deep water below, first light above.
+const background = Color(0xFF04121F);
+const tideTeal = Color(0xFF0B4258);
+const card = Color(0xFF0C2538);
+const cardAlt = Color(0xFF133249);
+const textMain = Color(0xFFF5FAFF);
+const textSoft = Color(0xFFBCD0E0);
+const lagoon = Color(0xFF6BEBDD);
+const onLagoon = Color(0xFF032A2C);
+const dawn = Color(0xFFFFA27F);
+const good = Color(0xFF6FF0A8);
+const amber = Color(0xFFFFCD6B);
+const bad = Color(0xFFFF8A8A);
 
 ThemeData appTheme() {
   const scheme = ColorScheme.dark(
-    primary: emerald,
-    onPrimary: Color(0xFF00210F),
-    secondary: emerald,
-    onSecondary: Color(0xFF00210F),
-    secondaryContainer: Color(0xFF0F3D2C),
+    primary: lagoon,
+    onPrimary: onLagoon,
+    secondary: lagoon,
+    onSecondary: onLagoon,
+    secondaryContainer: Color(0x336BEBDD),
     onSecondaryContainer: textMain,
     surface: background,
     onSurface: textMain,
@@ -32,50 +40,139 @@ ThemeData appTheme() {
     surfaceContainerHigh: cardAlt,
     surfaceContainerHighest: cardAlt,
     error: bad,
-    outline: Color(0xFF48484A),
+    outline: Color(0x55FFFFFF),
   );
-  final button = ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll(Size(64, 56)),
-    textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-    shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+  const pill = WidgetStatePropertyAll<OutlinedBorder>(StadiumBorder());
+  const button = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(64, 56)),
+    textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+    shape: pill,
   );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: background,
+    // Pages are see-through so the sea behind them shows.
+    scaffoldBackgroundColor: Colors.transparent,
     materialTapTargetSize: MaterialTapTargetSize.padded,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: _SeaTransitions(), TargetPlatform.iOS: _SeaTransitions()},
+    ),
     textTheme: const TextTheme(
-      headlineLarge: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.15, letterSpacing: -0.5),
-      headlineMedium: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, height: 1.2),
-      titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+      headlineLarge: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -1),
+      headlineMedium: TextStyle(fontSize: 27, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.4),
+      titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.2),
       titleMedium: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
       bodyLarge: TextStyle(fontSize: 18, height: 1.4),
       bodyMedium: TextStyle(fontSize: 17, height: 1.4),
       labelLarge: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: background,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: textMain),
+      titleTextStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: textMain),
     ),
     navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: card,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: Color(0xFF0F3D2C),
-      height: 80,
-      labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      indicatorColor: Color(0x3D6BEBDD),
+      height: 76,
+      labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textMain)),
     ),
-    filledButtonTheme: FilledButtonThemeData(style: button),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: button),
-    textButtonTheme: TextButtonThemeData(style: button),
-    listTileTheme: const ListTileThemeData(minVerticalPadding: 14, iconColor: emerald),
-    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: card, showDragHandle: true),
+    filledButtonTheme: const FilledButtonThemeData(style: button),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: button.copyWith(
+        backgroundColor: const WidgetStatePropertyAll(Color(0x17FFFFFF)),
+        foregroundColor: const WidgetStatePropertyAll(textMain),
+        side: const WidgetStatePropertyAll(BorderSide(color: Color(0x33FFFFFF))),
+      ),
+    ),
+    textButtonTheme: const TextButtonThemeData(style: button),
+    listTileTheme: const ListTileThemeData(minVerticalPadding: 14, iconColor: lagoon),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Color(0xF20C2538),
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+    ),
     dialogTheme: const DialogThemeData(backgroundColor: cardAlt),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: cardAlt,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      fillColor: const Color(0x1FFFFFFF),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+    ),
+  );
+}
+
+/// Gives every page its own sea backdrop and an iOS-style slide.
+class _SeaTransitions extends PageTransitionsBuilder {
+  const _SeaTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => const CupertinoPageTransitionsBuilder().buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    SeaBackground(child: child),
+  );
+}
+
+class SeaBackground extends StatelessWidget {
+  const SeaBackground({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF17365C), tideTeal, background],
+        stops: [0, 0.32, 0.85],
+      ),
+    ),
+    child: DecoratedBox(
+      // First light, low on the right.
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(1.1, -0.85),
+          radius: 0.9,
+          colors: [Color(0x55FFA27F), Color(0x00FFA27F)],
+        ),
+      ),
+      child: child,
+    ),
+  );
+}
+
+/// Frosted glass that blurs whatever moves behind it. Use only over changing
+/// content (bars and map controls): blur is costly on older phones.
+class Glass extends StatelessWidget {
+  const Glass({super.key, required this.child, this.radius = 28, this.tint = const Color(0x8A0A2033)});
+  final Widget child;
+  final double radius;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: tint,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: const Color(0x2EFFFFFF)),
+        ),
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
     ),
   );
 }
@@ -87,31 +184,45 @@ Color ratingColor(Rating r) => switch (r) {
   Rating.insufficient => textSoft,
 };
 
-/// A rounded card.
+/// A pane of glass: translucent, with light catching its top edge.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.color = card, this.border, this.onTap, this.padding = 20});
+  const Panel({super.key, required this.child, this.border, this.onTap, this.padding = 20});
   final Widget child;
-  final Color color;
   final Color? border;
   final VoidCallback? onTap;
   final double padding;
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(28);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Material(
-        color: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: border == null ? BorderSide.none : BorderSide(color: border!, width: 2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0x26FFFFFF), Color(0x12FFFFFF)],
+          ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.all(padding),
-            child: SizedBox(width: double.infinity, child: child),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: border ?? const Color(0x2EFFFFFF), width: border == null ? 1 : 1.5),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: EdgeInsets.all(padding),
+                child: SizedBox(width: double.infinity, child: child),
+              ),
+            ),
           ),
         ),
       ),
@@ -186,7 +297,7 @@ class Fact extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: emerald, size: 26),
+          Icon(icon, color: lagoon, size: 26),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -274,7 +385,7 @@ class _LogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 48);
-    final fill = Paint()..color = emerald;
+    final fill = Paint()..color = lagoon;
     final fish = Path()
       ..moveTo(10, 21)
       ..quadraticBezierTo(24, 4, 41, 18)

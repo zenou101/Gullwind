@@ -87,14 +87,21 @@ void main() {
   });
 
   group('missing data', () {
-    test('essential marine data missing means insufficient, not a score', () {
+    test('without sea data the score rests on weather and says so', () {
       final f = parse(raw(start, withMarine: false));
       expect(f.marineAvailable, isFalse);
       final h = engine(FishingMethod.beach).scoreAll(f.hours)[10];
-      expect(h.score, isNull);
-      expect(h.rating, Rating.insufficient);
+      expect(h.score, isNotNull);
+      expect(h.weatherOnly, isTrue);
       expect(h.missingEssential, containsAll([Factor.waves, Factor.tide]));
       expect(h.hazards.map((z) => z.message).join(), contains('missing'));
+    });
+
+    test('unknown waves are never good enough for open water or rocks', () {
+      final hours = parse(raw(start, withMarine: false)).hours;
+      for (final m in [FishingMethod.rock, FishingMethod.boat, FishingMethod.offshore, FishingMethod.kayak]) {
+        expect(engine(m).scoreAll(hours).every((h) => h.score! < 70 && !h.recommendable), isTrue, reason: m.name);
+      }
     });
 
     test('inland methods still score without marine data', () {
@@ -200,10 +207,10 @@ void main() {
       expect(storm.days.first.worstHazard, HazardLevel.hazardous);
     });
 
-    test('missing essential data yields no recommendation', () {
+    test('open water without waves yields no recommendation', () {
       final a = run(raw(start, withMarine: false), method: FishingMethod.offshore);
       expect(a.nextBest, isNull);
-      expect(a.days[1].drawbacks.single, contains('missing'));
+      expect(a.days[1].drawbacks.first, contains('No wave or tide data'));
     });
 
     test('an expired forecast recommends nothing', () {
