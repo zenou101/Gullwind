@@ -2,7 +2,7 @@
 
 ## Requirements
 
-Flutter 3.50.4 (stable), JDK 17 and the Android SDK.
+Flutter 3.50.4 (stable), JDK 21 and the Android SDK (API 37).
 
     flutter pub get
     flutter analyze
