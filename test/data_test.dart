@@ -83,16 +83,16 @@ void main() {
     });
 
     test('does not retry a rejected request', () async {
-      var calls = 0;
+      final calls = <Uri>[];
       final api = OpenMeteoApi(
         delay: (_) async {},
-        client: MockClient((_) async {
-          calls++;
+        client: MockClient((r) async {
+          calls.add(r.url);
           return http.Response('', 400);
         }),
       );
       await expectLater(api.fetch(lat, lon), throwsA(isA<ApiException>()));
-      expect(calls, 1);
+      expect(calls.toSet(), hasLength(calls.length));
     });
 
     test('keeps the weather when only the marine service fails', () async {
@@ -211,7 +211,7 @@ void main() {
       await state.start();
       await state.selectSpot(spot(id: null));
       final got = await state.conditionsFor(state.spot!, DateTime.utc(2026, 12, 27, 22), DateTime.utc(2026, 12, 28));
-      expect(got!['wind'], 8.0);
+      expect(got!['wind'], 11.2); // 8 km/h in the model, corrected.
       expect(await state.conditionsFor(state.spot!, DateTime.utc(2025), DateTime.utc(2025, 1, 2)), isNull);
     });
 
@@ -324,9 +324,9 @@ void main() {
     });
 
     test('accepts only the expected asset from the expected repository', () async {
-      expect((await latestRelease(github('FishMate-1.2.0.apk')))!.apkUrl, isNotNull);
+      expect((await latestRelease(github('Gullwind-1.2.0.apk')))!.apkUrl, isNotNull);
       expect((await latestRelease(github('other.apk')))!.apkUrl, isNull);
-      expect((await latestRelease(github('FishMate-1.2.0.apk', url: 'https://example.com/x.apk')))!.apkUrl, isNull);
+      expect((await latestRelease(github('Gullwind-1.2.0.apk', url: 'https://example.com/x.apk')))!.apkUrl, isNull);
     });
 
     test('no release and server errors are distinguished', () async {

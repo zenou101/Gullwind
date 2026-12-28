@@ -34,6 +34,8 @@ class Settings {
 
   String wind(double? kmh) => kmh == null ? 'not available' : '${(kmh * windUnit.factor).round()} ${windUnit.label}';
 
+  String windNumber(double kmh) => '${(kmh * windUnit.factor).round()}';
+
   String temp(double? c) =>
       c == null ? 'not available' : (fahrenheit ? '${(c * 9 / 5 + 32).round()}°F' : '${c.round()}°C');
 }

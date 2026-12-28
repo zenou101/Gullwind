@@ -1,6 +1,8 @@
 /// Core value types shared by the data, engine and UI layers.
 library;
 
+import '../data/wind.dart' show Agreement;
+
 enum FishingMethod {
   beach('Beach fishing'),
   jetty('Jetty fishing'),
@@ -114,6 +116,9 @@ class HourData {
     this.windSpeed,
     this.windDirection,
     this.windGusts,
+    this.windLow,
+    this.windHigh,
+    this.windAgreement,
     this.precipitation,
     this.rainProbability,
     this.cloudCover,
@@ -139,6 +144,11 @@ class HourData {
   final double? windSpeed;
   final double? windDirection;
   final double? windGusts;
+
+  /// Likely range around [windSpeed], and how closely the models agree.
+  final double? windLow;
+  final double? windHigh;
+  final Agreement? windAgreement;
 
   /// Total expected during this hour.
   final double? precipitation;

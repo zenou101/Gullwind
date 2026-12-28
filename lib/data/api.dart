@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 
 import '../models/models.dart';
+import 'wind.dart';
 
 class ApiException implements Exception {
   ApiException(this.message);
@@ -27,9 +28,12 @@ class Place {
 
 /// Raw provider responses, kept as text so they can be cached unchanged.
 class RawForecast {
-  const RawForecast(this.weather, this.marine);
+  const RawForecast(this.weather, this.marine, [this.wind]);
   final String weather;
   final String? marine;
+
+  /// Wind from each of [windModels]. Null if only the main forecast arrived.
+  final String? wind;
 }
 
 const _weatherVars =
@@ -94,20 +98,28 @@ class OpenMeteoApi {
       'past_days': '1',
       'forecast_days': '8',
     };
-    final weather = await _get(Uri.https('api.open-meteo.com', '/v1/forecast', {...common, 'hourly': _weatherVars}));
-    String? marine;
-    try {
-      marine = await _get(
-        Uri.https('marine-api.open-meteo.com', '/v1/marine', {
-          ...common,
-          'hourly': _marineVars,
-          'cell_selection': 'sea',
-        }),
-      );
-    } on ApiException {
-      marine = null;
+    // The forecast is still useful without these two.
+    Future<String?> optional(Uri uri) async {
+      try {
+        return await _get(uri);
+      } on ApiException {
+        return null;
+      }
     }
-    return RawForecast(weather, marine);
+
+    // Started together; only the main forecast can fail the download.
+    final marine = optional(
+      Uri.https('marine-api.open-meteo.com', '/v1/marine', {...common, 'hourly': _marineVars, 'cell_selection': 'sea'}),
+    );
+    final wind = optional(
+      Uri.https('api.open-meteo.com', '/v1/forecast', {
+        ...common,
+        'hourly': windVars,
+        'models': windModels.keys.join(','),
+      }),
+    );
+    final weather = await _get(Uri.https('api.open-meteo.com', '/v1/forecast', {...common, 'hourly': _weatherVars}));
+    return RawForecast(weather, await marine, await wind);
   }
 
   Future<List<Place>> search(String query) async {
@@ -176,6 +188,19 @@ Forecast parseForecast(RawForecast raw, DateTime fetchedAt, double lat, double l
     }
   }
 
+  Map<String, dynamic>? wind;
+  final windByTime = <int, int>{};
+  if (raw.wind != null) {
+    try {
+      wind = (jsonDecode(raw.wind!) as Map<String, dynamic>)['hourly'] as Map<String, dynamic>?;
+      for (final (i, t) in ((wind?['time'] as List?) ?? const []).cast<num>().indexed) {
+        windByTime[t.toInt()] = i;
+      }
+    } on FormatException {
+      wind = null;
+    }
+  }
+
   double? at(Map<String, dynamic>? source, String key, int? i) {
     final list = source?[key];
     if (list is! List || i == null || i < 0 || i >= list.length) return null;
@@ -191,15 +216,44 @@ Forecast parseForecast(RawForecast raw, DateTime fetchedAt, double lat, double l
     // The provider reports precipitation as the total of the preceding hour and
     // gusts as the maximum of the preceding hour, so the value stamped at the
     // end of this hour is the one that describes it.
-    final gustStart = at(hourly, 'wind_gusts_10m', i), gustEnd = at(hourly, 'wind_gusts_10m', i + 1);
+    double? gust(Map<String, dynamic>? source, String key, int? i) {
+      if (i == null) return null;
+      final from = at(source, key, i), to = at(source, key, i + 1);
+      return from == null || to == null ? to ?? from : math.max(from, to);
+    }
+
+    final w = windByTime[t];
+    final start = DateTime.fromMillisecondsSinceEpoch(t * 1000, isUtc: true);
+    final daysAhead = start.difference(fetchedAt).inHours / 24;
+    final blend =
+        blendWind([
+          for (final e in windModels.entries)
+            (
+              weight: e.value,
+              speed: at(wind, 'wind_speed_10m_${e.key}', w),
+              direction: at(wind, 'wind_direction_10m_${e.key}', w),
+              gust: gust(wind, 'wind_gusts_10m_${e.key}', w),
+            ),
+        ], daysAhead: daysAhead) ??
+        blendWind([
+          (
+            weight: 1,
+            speed: at(hourly, 'wind_speed_10m', i),
+            direction: at(hourly, 'wind_direction_10m', i),
+            gust: gust(hourly, 'wind_gusts_10m', i),
+          ),
+        ], daysAhead: daysAhead);
     hours.add(
       HourData(
-        time: DateTime.fromMillisecondsSinceEpoch(t * 1000, isUtc: true),
+        time: start,
         airTemp: at(hourly, 'temperature_2m', i),
         apparentTemp: at(hourly, 'apparent_temperature', i),
-        windSpeed: at(hourly, 'wind_speed_10m', i),
-        windDirection: at(hourly, 'wind_direction_10m', i),
-        windGusts: gustStart == null || gustEnd == null ? gustEnd ?? gustStart : math.max(gustStart, gustEnd),
+        windSpeed: blend?.speed,
+        windDirection: blend?.direction,
+        windGusts: blend?.gust,
+        windLow: blend?.low,
+        windHigh: blend?.high,
+        windAgreement: blend?.agreement,
         precipitation: at(hourly, 'precipitation', i + 1),
         rainProbability: at(hourly, 'precipitation_probability', i + 1),
         cloudCover: at(hourly, 'cloud_cover', i),

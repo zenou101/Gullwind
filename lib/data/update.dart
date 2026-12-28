@@ -43,7 +43,7 @@ Future<Release?> latestRelease([http.Client? client]) async {
     r = await (client ?? http.Client())
         .get(
           Uri.https('api.github.com', '/repos/$repository/releases/latest'),
-          headers: {'Accept': 'application/vnd.github+json', 'User-Agent': 'FishMate'},
+          headers: {'Accept': 'application/vnd.github+json', 'User-Agent': 'Gullwind'},
         )
         .timeout(const Duration(seconds: 15));
   } catch (_) {
@@ -53,7 +53,7 @@ Future<Release?> latestRelease([http.Client? client]) async {
   if (r.statusCode != 200) throw ApiException('GitHub could not be checked (error ${r.statusCode}).');
   final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
   final version = (j['tag_name'] as String).replaceFirst(RegExp('^v'), '');
-  final expected = 'FishMate-$version.apk';
+  final expected = 'Gullwind-$version.apk';
   String? apk;
   for (final asset in (j['assets'] as List? ?? const []).cast<Map<String, dynamic>>()) {
     final url = asset['browser_download_url'] as String? ?? '';

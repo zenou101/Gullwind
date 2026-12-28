@@ -34,7 +34,7 @@ Future<bool> addCurrentLocation(BuildContext context, AppState state) async {
     return false;
   }
   if (!inAustralia(found.lat!, found.lon!)) {
-    showMessage(context, 'FishMate covers Australian waters only. Search for an Australian place instead.');
+    showMessage(context, 'Gullwind covers Australian waters only. Search for an Australian place instead.');
     return false;
   }
   final existing = state.spots
@@ -259,7 +259,7 @@ class SpotsScreen extends StatelessWidget {
     final recent = state.spots.where((s) => !s.favourite).take(8).toList();
     Widget tile(Spot s) => Panel(
       padding: 8,
-      border: s.id == state.spot?.id ? lagoon : null,
+      tint: s.id == state.spot?.id ? lagoon : null,
       child: Column(
         children: [
           ListTile(

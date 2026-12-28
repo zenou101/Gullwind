@@ -1,4 +1,4 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black"/>
+    <item android:drawable="@color/deep_water"/>
     <item android:gravity="center" android:width="140dp" android:height="140dp" android:drawable="@drawable/ic_splash"/>
 </layer-list>

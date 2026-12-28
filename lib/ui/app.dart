@@ -12,13 +12,13 @@ import 'map_screen.dart';
 import 'settings_screen.dart';
 import 'spots.dart';
 
-class FishMateApp extends StatelessWidget {
-  const FishMateApp({super.key, required this.state});
+class GullwindApp extends StatelessWidget {
+  const GullwindApp({super.key, required this.state});
   final AppState state;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'FishMate',
+    title: 'Gullwind',
     debugShowCheckedModeBanner: false,
     theme: appTheme(),
     // The in-app text size multiplies the phone's own font setting.
@@ -84,7 +84,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     children: [
                       Logo(),
                       SizedBox(width: 10),
-                      Flexible(child: Text('FishMate', overflow: TextOverflow.ellipsis)),
+                      Flexible(child: Text('Gullwind', overflow: TextOverflow.ellipsis)),
                     ],
                   )
                 : Text(const ['', 'Forecast', 'Map', 'Fishing spots', 'Logbook'][_tab]),

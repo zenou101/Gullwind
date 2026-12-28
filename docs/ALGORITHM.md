@@ -18,6 +18,8 @@ Code: `lib/engine/`. Deterministic: the same forecast always gives the same resu
 | Rain | 100 at 0.1 mm/h or less, 0 at 6 mm/h |
 | Air temperature | 100 for an apparent 18 to 27 °C, falling outside it |
 
+Wind and gusts here, and in the hazard rules below, are the blended and corrected values from [WIND.md](WIND.md). They usually read higher than in version 1.1.0, so windy days score lower than before.
+
 ## Weights
 
 | Factor | Beach | Jetty | River | Estuary | Rock | Lake/Fresh | Boat | Offshore | Kayak |

@@ -1,19 +1,22 @@
-# FishMate
+# Gullwind
+
+Formerly FishMate.
 
 An Android app that shows Australian recreational fishers the best upcoming time to go fishing, in large plain text, with the reasons and any weather hazard.
 
 - Seven-day forecast from [Open-Meteo](https://open-meteo.com/) (weather and marine), no account or API key
+- Wind blended from four weather models and corrected against measured wind ([how, and how accurate](docs/WIND.md))
 - Transparent scoring worked out on the phone, with separate profiles for ten fishing methods
 - Weather hazards judged separately and overriding good scores
 - Saved spots, logbook, optional alerts, spoken forecast, offline cache
 - No adverts, subscriptions, tracking or server
 
-**FishMate estimates fishing suitability. It is not a chance of catching fish, and it never says that conditions are safe.** Check official Bureau of Meteorology warnings before leaving.
+**Gullwind estimates fishing suitability. It is not a chance of catching fish, and it never says that conditions are safe.** Check official Bureau of Meteorology warnings before leaving.
 
 ## Install
 
 1. On your Android phone (7.0 or later), open the [latest release](https://github.com/zenou101/FishMate/releases/latest).
-2. Download `FishMate-<version>.apk`.
+2. Download `Gullwind-<version>.apk`.
 3. Open the file. Android asks you to allow installs from your browser; allow it, then tap **Install**.
 
 Each release includes a `.sha256` checksum. Updates install over the top and keep your data, because every release is signed with the same key.
@@ -21,6 +24,7 @@ Each release includes a `.sha256` checksum. Updates install over the top and kee
 ## Documentation
 
 - [How the score works](docs/ALGORITHM.md)
+- [Wind forecast and accuracy](docs/WIND.md)
 - [Data sources and attribution](docs/DATA_SOURCES.md)
 - [Privacy](docs/PRIVACY.md)
 - [Architecture and dependencies](docs/ARCHITECTURE.md)

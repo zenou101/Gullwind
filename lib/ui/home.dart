@@ -18,6 +18,7 @@ import '../services/format.dart';
 import 'common.dart';
 import 'day_detail.dart';
 import 'spots.dart';
+import 'wind_panel.dart';
 
 const bomWarnings = 'https://www.bom.gov.au/australia/warnings/';
 const bomMarine = 'https://www.bom.gov.au/marine/';
@@ -93,6 +94,15 @@ class HomeScreen extends StatelessWidget {
           color: hazardous ? bad : amber,
         ),
       _BestCard(state: state, a: a, best: best),
+      if (!a.expired) WindPanel(a: a, hours: _nextDay(a), settings: state.settings, observed: state.observed),
+      if (a.current != null) _Conditions(state: state, hour: a.current!.data),
+      if (!a.expired)
+        Panel(
+          padding: 8,
+          child: Column(
+            children: [for (final day in a.days.skip(1).take(3)) DayRow(state: state, a: a, day: day)],
+          ),
+        ),
       ListenableBuilder(
         listenable: state.voice.speaking,
         builder: (context, _) {
@@ -102,8 +112,8 @@ class HomeScreen extends StatelessWidget {
             child: SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(68)),
-                icon: Icon(speaking ? Icons.stop_rounded : Icons.volume_up_rounded, size: 32),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60)),
+                icon: Icon(speaking ? Icons.stop_rounded : Icons.volume_up_rounded, size: 28),
                 label: Text(speaking ? 'Stop speaking' : 'Hear the forecast'),
                 onPressed: () async {
                   if (speaking) return state.voice.stop();
@@ -116,64 +126,47 @@ class HomeScreen extends StatelessWidget {
         },
       ),
       Panel(
-        padding: 16,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Official warnings have not been checked by FishMate.',
-              style: TextStyle(fontWeight: FontWeight.w600),
+              'Check official warnings before you leave',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
             ),
-            const Text('Check them yourself before you leave.', style: TextStyle(color: textSoft)),
-            const SizedBox(height: 10),
+            const Text('Gullwind has not checked them for you.', style: TextStyle(color: textSoft)),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 10,
               runSpacing: 10,
               children: [
-                OutlinedButton(onPressed: () => openLink(context, bomMarine), child: const Text('Marine warnings')),
-                OutlinedButton(onPressed: () => openLink(context, bomWarnings), child: const Text('Weather warnings')),
+                OutlinedButton(onPressed: () => openLink(context, bomMarine), child: const Text('Marine')),
+                OutlinedButton(onPressed: () => openLink(context, bomWarnings), child: const Text('Weather')),
               ],
             ),
           ],
         ),
       ),
-      if (a.current != null) ...[
-        const SectionTitle('Forecast for this hour'),
-        Panel(
-          child: _Conditions(state: state, hour: a.current!.data),
-        ),
-      ],
-      if (!a.expired) ...[
-        const SectionTitle('Coming days'),
-        for (final day in _bestDays(a.days)) DayRow(state: state, a: a, day: day),
-      ],
-      const SizedBox(height: 8),
       Text(
-        'Forecast downloaded $updated (${a.location.name} time). Modelled forecast, not measured observations.',
-        style: text.bodyMedium?.copyWith(color: textSoft),
+        'Updated $updated. Forecasts are computer estimates.',
+        textAlign: TextAlign.center,
+        style: text.bodyMedium?.copyWith(color: textSoft, fontSize: 15),
       ),
-      const SizedBox(height: 12),
-      SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          onPressed: state.loading ? null : state.refresh,
-          icon: state.loading
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 3))
-              : const Icon(Icons.refresh_rounded),
-          label: Text(state.loading ? 'Refreshing' : 'Refresh forecast'),
-        ),
+      TextButton.icon(
+        onPressed: state.loading ? null : state.refresh,
+        icon: const Icon(Icons.refresh_rounded),
+        label: Text(state.loading ? 'Refreshing' : 'Refresh forecast'),
       ),
       TextButton(
         onPressed: () => openLink(context, 'https://open-meteo.com/'),
-        child: const Text('Weather data by Open-Meteo.com'),
+        child: const Text('Weather data by Open-Meteo.com', style: TextStyle(fontSize: 15, color: textSoft)),
       ),
     ];
   }
 
-  /// The three best of the days after today, shown in date order.
-  List<DaySummary> _bestDays(List<DaySummary> days) {
-    final ranked = days.skip(1).where((d) => d.score != null).toList()..sort((a, b) => b.score!.compareTo(a.score!));
-    return ranked.take(3).toList()..sort((a, b) => a.date.compareTo(b.date));
+  /// The hour in progress and the 24 after it.
+  List<HourData> _nextDay(Assessment a) {
+    final from = a.now.subtract(const Duration(hours: 1));
+    return a.forecast.hours.where((h) => h.time.isAfter(from)).take(25).toList();
   }
 }
 
@@ -181,33 +174,41 @@ class _SpotSelector extends StatelessWidget {
   const _SpotSelector({required this.state});
   final AppState state;
 
+  static final _chip = OutlinedButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    minimumSize: const Size(64, 50),
+    textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+  );
+
   @override
   Widget build(BuildContext context) {
     final spot = state.spot!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Panel(
-          padding: 16,
+        InkWell(
+          borderRadius: BorderRadius.circular(20),
           onTap: () => chooseSpot(context, state),
-          child: Row(
-            children: [
-              const Icon(Icons.place_outlined, color: lagoon, size: 30),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(spot.name, style: Theme.of(context).textTheme.titleLarge),
-                    Text(
-                      spot.region.isEmpty ? 'Tap to change location' : '${spot.region} · tap to change',
-                      style: const TextStyle(color: textSoft, fontSize: 15),
-                    ),
-                  ],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(spot.name, style: Theme.of(context).textTheme.headlineLarge),
+                      const SizedBox(height: 2),
+                      Text(
+                        spot.region.isEmpty ? 'Tap to change location' : '${spot.region}, tap to change',
+                        style: const TextStyle(color: textSoft, fontSize: 16),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const Icon(Icons.expand_more_rounded),
-            ],
+                const Icon(Icons.expand_more_rounded, size: 32),
+              ],
+            ),
           ),
         ),
         Padding(
@@ -216,9 +217,9 @@ class _SpotSelector extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              OutlinedButton.icon(
-                icon: const Icon(Icons.phishing_rounded),
-                label: Text(spot.method.label),
+              OutlinedButton(
+                style: _chip,
+                child: Text(spot.method.label),
                 onPressed: () async {
                   final m = await pickOne(
                     context,
@@ -230,9 +231,9 @@ class _SpotSelector extends StatelessWidget {
                   if (m != null) await state.updateSpot(spot.copyWith(method: m));
                 },
               ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.set_meal_outlined),
-                label: Text(speciesById(spot.speciesId).name),
+              OutlinedButton(
+                style: _chip,
+                child: Text(speciesById(spot.speciesId).name),
                 onPressed: () async {
                   final s = await pickOne(
                     context,
@@ -283,7 +284,6 @@ class _BestCard extends StatelessWidget {
     final w = b.window;
     final when = dayName(b.day.date, a.today);
     return Panel(
-      border: ratingColor(w.rating).withValues(alpha: 0.6),
       onTap: () => openDay(context, state, b.day.date),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,10 +291,7 @@ class _BestCard extends StatelessWidget {
           const Text('Best time to go', style: TextStyle(color: textSoft)),
           const SizedBox(height: 4),
           Text(when, style: text.headlineMedium),
-          Text(
-            timeRange(w.start, w.end, a.location),
-            style: text.headlineLarge?.copyWith(color: ratingColor(w.rating)),
-          ),
+          Text(timeRange(w.start, w.end, a.location), style: text.headlineLarge),
           const SizedBox(height: 12),
           RatingBadge(w.rating, score: w.score),
           if (w.weatherOnly)
@@ -305,30 +302,22 @@ class _BestCard extends StatelessWidget {
           const SizedBox(height: 14),
           DayCurve(day: b.day, window: w, location: a.location),
           const SizedBox(height: 14),
-          for (final r in w.reasons)
+          for (final r in w.reasons.take(3)) Text(r),
+          for (final c in w.cautions)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(top: 6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.check_circle_outline_rounded, color: good, size: 22),
+                  const Icon(Icons.warning_amber_rounded, color: amber, size: 22),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(r)),
+                  Expanded(child: Text(c)),
                 ],
               ),
             ),
-          for (final c in w.cautions)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.warning_amber_rounded, color: amber, size: 22),
-                const SizedBox(width: 10),
-                Expanded(child: Text(c)),
-              ],
-            ),
           const SizedBox(height: 10),
           const Text(
-            'A fishing suitability estimate, not a chance of catching fish. Tap for details.',
+            'An estimate of good conditions, not a chance of catching fish.',
             style: TextStyle(color: textSoft, fontSize: 15),
           ),
         ],
@@ -431,6 +420,7 @@ class _CurvePainter extends CustomPainter {
   bool shouldRepaint(_CurvePainter old) => old.hours != hours || old.window != window;
 }
 
+/// The other numbers for this hour, two to a row.
 class _Conditions extends StatelessWidget {
   const _Conditions({required this.state, required this.hour});
   final AppState state;
@@ -441,35 +431,41 @@ class _Conditions extends StatelessWidget {
     final s = state.settings;
     final marine = methodProfiles[state.spot!.method]!.usesMarine;
     final moon = moonInfo(hour.time);
-    final from = hour.windDirection == null ? '' : ' from the ${compassName(hour.windDirection!)}';
-    return Column(
-      children: [
-        Fact(
-          Icons.thermostat_rounded,
-          'Air temperature',
-          '${s.temp(hour.airTemp)}, feels like ${s.temp(hour.apparentTemp)}',
+    final tiles = <(String, String)>[
+      if (hour.airTemp != null) ('Air', s.temp(hour.airTemp)),
+      if (marine && hour.seaTemp != null) ('Water', s.temp(hour.seaTemp)),
+      if (marine && hour.waveHeight != null) ('Waves', '${hour.waveHeight!.toStringAsFixed(1)} m'),
+      if (hour.rainProbability != null) ('Rain', '${hour.rainProbability!.round()}% chance'),
+      ('Moon', '${(moon.illumination * 100).round()}% lit'),
+    ];
+    // One column when text is large, so nothing is squeezed.
+    final wide = MediaQuery.textScalerOf(context).scale(16) < 23;
+    return Panel(
+      child: LayoutBuilder(
+        builder: (context, box) => Wrap(
+          runSpacing: 14,
+          children: [
+            for (final (label, value) in tiles)
+              SizedBox(
+                width: wide ? box.maxWidth / 2 : box.maxWidth,
+                child: MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: const TextStyle(color: textSoft, fontSize: 16)),
+                      Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ),
-        Fact(Icons.air_rounded, 'Wind', '${s.wind(hour.windSpeed)}$from, gusts ${s.wind(hour.windGusts)}'),
-        Fact(
-          Icons.water_drop_outlined,
-          'Rain',
-          hour.rainProbability == null ? 'not available' : '${hour.rainProbability!.round()}% chance',
-        ),
-        if (marine) ...[
-          Fact(
-            Icons.waves_rounded,
-            'Waves',
-            hour.waveHeight == null ? 'not available here' : '${hour.waveHeight!.toStringAsFixed(1)} m',
-          ),
-          Fact(Icons.pool_rounded, 'Water temperature', s.temp(hour.seaTemp)),
-        ],
-        Fact(Icons.dark_mode_outlined, 'Moon', '${moon.name}, ${(moon.illumination * 100).round()}% lit'),
-      ],
+      ),
     );
   }
 }
 
-/// One day in a list, tappable for hourly detail.
+/// One day: name, best time, rating, and its wind from morning to night.
 class DayRow extends StatelessWidget {
   const DayRow({super.key, required this.state, required this.a, required this.day});
   final AppState state;
@@ -480,30 +476,50 @@ class DayRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = day.best;
     final hazard = day.worstHazard;
-    return Panel(
-      padding: 16,
+    final winds = [
+      for (final h in day.hours)
+        if (h.data.windSpeed != null) h.data.windSpeed!,
+    ];
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
       onTap: () => openDay(context, state, day.date),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 6,
               children: [
                 Text(dayName(day.date, a.today), style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 6),
-                RatingBadge(day.rating, score: day.score),
-                const SizedBox(height: 6),
-                Text(w == null ? 'No favourable time' : timeRange(w.start, w.end, a.location)),
-                if (hazard != HazardLevel.none)
-                  Text(
-                    hazard == HazardLevel.hazardous ? '⚠ Hazardous conditions' : '⚠ Weather concern',
-                    style: TextStyle(color: hazard == HazardLevel.hazardous ? bad : amber),
-                  ),
+                if (!a.expired) RatingBadge(day.rating, score: day.score),
               ],
             ),
-          ),
-          const Icon(Icons.chevron_right_rounded, size: 32),
-        ],
+            const SizedBox(height: 4),
+            if (a.expired)
+              const Text('Forecast expired', style: TextStyle(color: bad))
+            else
+              Text(w == null ? 'No favourable time' : 'Best ${timeRange(w.start, w.end, a.location)}'),
+            if (winds.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              WindStrip(hours: [for (final h in day.hours) h.data]),
+              const SizedBox(height: 6),
+              Text(
+                'Wind ${state.settings.windNumber(winds.reduce(math.min))} to '
+                '${state.settings.wind(winds.reduce(math.max))}',
+                style: const TextStyle(color: textSoft, fontSize: 16),
+              ),
+            ],
+            if (hazard != HazardLevel.none)
+              Text(
+                '${day.hazardMessages.join('. ')}.',
+                style: TextStyle(color: hazard == HazardLevel.hazardous ? bad : amber),
+              ),
+          ],
+        ),
       ),
     );
   }

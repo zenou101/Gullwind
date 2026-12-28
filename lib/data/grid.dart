@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'api.dart';
+import 'wind.dart';
 
 enum MapLayer {
   wind('Wind', 'km/h'),
@@ -133,6 +134,7 @@ Uri gridUri(MapLayer layer, GridBounds bounds) {
       'forecast_hours': '$gridHours',
       // Land points stay empty instead of borrowing the nearest sea value.
       if (layer.marine) 'cell_selection': 'nearest',
+      if (layer == MapLayer.wind) 'models': windModels.keys.join(','),
     },
   );
 }
@@ -150,8 +152,46 @@ Grid parseGrid(MapLayer layer, GridBounds bounds, String body, {int columns = gr
   final points = decoded.cast<Map<String, dynamic>>();
   final times = ((points.first['hourly'] as Map?)?['time'] as List?)?.cast<num>();
   if (times == null || times.isEmpty) throw ApiException('The weather service sent no hourly forecast.');
+  final hours = [for (final t in times) DateTime.fromMillisecondsSinceEpoch(t.toInt() * 1000, isUtc: true)];
+  if (layer == MapLayer.wind) {
+    double? at(Map<String, dynamic> p, String key, int h) =>
+        (((p['hourly'] as Map?)?[key] as List?)?.elementAtOrNull(h) as num?)?.toDouble();
+    final blended = [
+      for (var h = 0; h < times.length; h++)
+        [
+          for (final p in points)
+            blendWind(
+              [
+                for (final e in windModels.entries)
+                  (
+                    weight: e.value,
+                    speed: at(p, 'wind_speed_10m_${e.key}', h),
+                    direction: at(p, 'wind_direction_10m_${e.key}', h),
+                    gust: null,
+                  ),
+              ],
+              daysAhead: h / 24,
+              // The correction was measured on land; models read truer at sea.
+              correct: ((p['elevation'] as num?) ?? 0) > 0,
+            ),
+        ],
+    ];
+    return Grid(
+      layer: layer,
+      bounds: bounds,
+      columns: columns,
+      rows: rows,
+      times: hours,
+      values: [
+        for (final row in blended) [for (final w in row) w?.speed],
+      ],
+      directions: [
+        for (final row in blended) [for (final w in row) w?.direction],
+      ],
+    );
+  }
   final (value, direction) = switch (layer) {
-    MapLayer.wind => ('wind_speed_10m', 'wind_direction_10m'),
+    MapLayer.wind => throw StateError('handled above'),
     MapLayer.waves => ('wave_height', 'wave_direction'),
     MapLayer.rain => ('precipitation', null),
     MapLayer.temperature => ('temperature_2m', null),
@@ -171,7 +211,7 @@ Grid parseGrid(MapLayer layer, GridBounds bounds, String body, {int columns = gr
     bounds: bounds,
     columns: columns,
     rows: rows,
-    times: [for (final t in times) DateTime.fromMillisecondsSinceEpoch(t.toInt() * 1000, isUtc: true)],
+    times: hours,
     values: read(value),
     directions: direction == null ? const [] : read(direction),
   );

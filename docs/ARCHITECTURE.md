@@ -2,7 +2,7 @@
 
     lib/
       models/     plain value types
-      data/       Open-Meteo client and parser, SQLite store, species, update check
+      data/       Open-Meteo client and parser, wind blend, measured wind, SQLite store, species, update check
       engine/     scoring, hazards, windows, sun and moon, personalisation (no Flutter)
       services/   app state, settings, alerts, background notifications, voice, export
       ui/         screens

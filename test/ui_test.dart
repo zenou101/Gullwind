@@ -40,7 +40,7 @@ void main() {
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final state = await ready(tester);
-        await tester.pumpWidget(FishMateApp(state: state));
+        await tester.pumpWidget(GullwindApp(state: state));
         await settle(tester);
         expect(tester.takeException(), isNull);
 
@@ -67,7 +67,7 @@ void main() {
 
   testWidgets('first run offers location, search and popular places', (tester) async {
     final state = await ready(tester, withSpot: false);
-    await tester.pumpWidget(FishMateApp(state: state));
+    await tester.pumpWidget(GullwindApp(state: state));
     await tester.pump();
     expect(find.text('Use my location'), findsOneWidget);
     expect(find.text('Search for a place'), findsOneWidget);
@@ -79,11 +79,13 @@ void main() {
     tester.view.physicalSize = const Size(420, 4000);
     addTearDown(tester.view.reset);
     final state = await ready(tester);
-    await tester.pumpWidget(FishMateApp(state: state));
+    await tester.pumpWidget(GullwindApp(state: state));
     await settle(tester);
     expect(find.text('Best time to go'), findsOneWidget);
     expect(find.text('Hear the forecast'), findsOneWidget);
-    expect(find.textContaining('Official warnings have not been checked'), findsOneWidget);
+    expect(find.text('Wind now'), findsOneWidget);
+    expect(find.textContaining('Likely'), findsOneWidget);
+    expect(find.textContaining('Check official warnings before you leave'), findsOneWidget);
     expect(find.text('Weather data by Open-Meteo.com'), findsOneWidget);
 
     await tester.tap(find.text('Jetty fishing'));
@@ -116,7 +118,7 @@ void main() {
       );
       await state.start();
     });
-    await tester.pumpWidget(FishMateApp(state: state));
+    await tester.pumpWidget(GullwindApp(state: state));
     await tester.tap(find.text('Use my location'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -136,7 +138,7 @@ void main() {
       );
       await state.start();
     });
-    await tester.pumpWidget(FishMateApp(state: state));
+    await tester.pumpWidget(GullwindApp(state: state));
     await tester.tap(find.text('Use my location'));
     await settle(tester);
     expect(state.spot!.name, 'My location');

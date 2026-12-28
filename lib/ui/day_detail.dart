@@ -15,10 +15,11 @@ import '../services/app_state.dart';
 import '../services/assessment.dart';
 import '../services/format.dart';
 import 'common.dart';
+import 'wind_panel.dart';
 
 const bomTides = 'https://www.bom.gov.au/australia/tides/';
 
-/// Windy is opened as an ordinary website at the spot; FishMate reads nothing
+/// Windy is opened as an ordinary website at the spot; Gullwind reads nothing
 /// from it.
 String windyUrl(double lat, double lon, String overlay) {
   final y = lat.toStringAsFixed(3), x = lon.toStringAsFixed(3);
@@ -95,6 +96,7 @@ class DayScreen extends StatelessWidget {
           ],
         ),
       ),
+      WindPanel(a: a, hours: [for (final h in day.hours) h.data], settings: state.settings),
       const SectionTitle('Hour by hour'),
       Panel(
         padding: 8,
@@ -207,20 +209,15 @@ class DayScreen extends StatelessWidget {
         ),
       ),
       if (state.settings.advanced || day.hours.isNotEmpty)
-        Card(
-          color: card,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        Panel(
+          padding: 0,
           child: ExpansionTile(
             title: const Text('Charts'),
-            subtitle: const Text('Wind, pressure and waves'),
+            subtitle: const Text('Air pressure and waves'),
             initiallyExpanded: state.settings.advanced,
             shape: const Border(),
             childrenPadding: const EdgeInsets.all(16),
             children: [
-              LineChart(
-                title: 'Wind (${state.settings.windUnit.label})',
-                points: [for (final h in day.hours) _pt(a, h, h.data.windSpeed, state.settings.windUnit.factor)],
-              ),
               LineChart(title: 'Air pressure (hPa)', points: [for (final h in day.hours) _pt(a, h, h.data.pressure)]),
               if (profile.usesMarine)
                 LineChart(title: 'Wave height (m)', points: [for (final h in day.hours) _pt(a, h, h.data.waveHeight)]),
@@ -230,8 +227,7 @@ class DayScreen extends StatelessWidget {
     ];
   }
 
-  (String, double?) _pt(Assessment a, HourScore h, double? v, [double factor = 1]) =>
-      (shortClock(local(h.time, a.location)), v == null ? null : v * factor);
+  (String, double?) _pt(Assessment a, HourScore h, double? v) => (shortClock(local(h.time, a.location)), v);
 }
 
 class _HourTile extends StatelessWidget {
@@ -397,7 +393,7 @@ class _LinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final span = hi - lo == 0 ? 1.0 : hi - lo;
-    final grid = Paint()..color = const Color(0xFF2C2C2E);
+    final grid = Paint()..color = const Color(0x33FFFFFF);
     canvas.drawLine(Offset.zero, Offset(size.width, 0), grid);
     canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), grid);
     final line = Paint()

@@ -85,7 +85,7 @@ ThemeData appTheme() {
       style: button.copyWith(
         backgroundColor: const WidgetStatePropertyAll(Color(0x17FFFFFF)),
         foregroundColor: const WidgetStatePropertyAll(textMain),
-        side: const WidgetStatePropertyAll(BorderSide(color: Color(0x33FFFFFF))),
+        side: const WidgetStatePropertyAll(BorderSide.none),
       ),
     ),
     textButtonTheme: const TextButtonThemeData(style: button),
@@ -134,21 +134,11 @@ class SeaBackground extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF17365C), tideTeal, background],
-        stops: [0, 0.32, 0.85],
+        colors: [Color(0xFF16466B), Color(0xFF0B2B45), Color(0xFF071C2E)],
+        stops: [0, 0.4, 1],
       ),
     ),
-    child: DecoratedBox(
-      // First light, low on the right.
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(1.1, -0.85),
-          radius: 0.9,
-          colors: [Color(0x55FFA27F), Color(0x00FFA27F)],
-        ),
-      ),
-      child: child,
-    ),
+    child: child,
   );
 }
 
@@ -184,50 +174,32 @@ Color ratingColor(Rating r) => switch (r) {
   Rating.insufficient => textSoft,
 };
 
-/// A pane of glass: translucent, with light catching its top edge.
+/// A pane of glass: one soft fill, no outline.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.border, this.onTap, this.padding = 20});
+  const Panel({super.key, required this.child, this.tint, this.onTap, this.padding = 20});
   final Widget child;
-  final Color? border;
+
+  /// Colours the glass for warnings.
+  final Color? tint;
   final VoidCallback? onTap;
   final double padding;
 
   @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(28);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x26FFFFFF), Color(0x12FFFFFF)],
-          ),
-        ),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(color: border ?? const Color(0x2EFFFFFF), width: border == null ? 1 : 1.5),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            borderRadius: radius,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: EdgeInsets.all(padding),
-                child: SizedBox(width: double.infinity, child: child),
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Material(
+      color: tint?.withValues(alpha: 0.16) ?? const Color(0x17FFFFFF),
+      borderRadius: BorderRadius.circular(26),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(padding),
+          child: SizedBox(width: double.infinity, child: child),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Rating shown as words and colour, never colour alone.
@@ -243,7 +215,7 @@ class RatingBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(30)),
       child: Text(
-        score == null ? rating.label : '${rating.label} · $score/100',
+        score == null ? rating.label : '${rating.label} $score',
         style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 17),
       ),
     );
@@ -270,7 +242,7 @@ class Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(
-    border: color,
+    tint: color,
     padding: 16,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -370,7 +342,7 @@ Future<T?> pickOne<T>(BuildContext context, String title, List<T> options, Strin
       ),
     );
 
-/// The FishMate mark: an original fish leaping over a wave.
+/// The Gullwind mark: a gull riding the wind.
 class Logo extends StatelessWidget {
   const Logo({super.key, this.size = 40});
   final double size;
@@ -385,26 +357,25 @@ class _LogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 48);
-    final fill = Paint()..color = lagoon;
-    final fish = Path()
-      ..moveTo(10, 21)
-      ..quadraticBezierTo(24, 4, 41, 18)
-      ..quadraticBezierTo(27, 34, 10, 21)
-      ..lineTo(3, 28)
-      ..lineTo(5, 20)
-      ..lineTo(3, 12)
+    final gull = Path()
+      ..moveTo(3, 17)
+      ..quadraticBezierTo(14, 8, 22, 20)
+      ..lineTo(24, 23)
+      ..lineTo(26, 20)
+      ..quadraticBezierTo(34, 8, 45, 17)
+      ..quadraticBezierTo(34, 14, 28, 26)
+      ..quadraticBezierTo(24, 32, 20, 26)
+      ..quadraticBezierTo(14, 14, 3, 17)
       ..close();
-    canvas.drawPath(fish, fill);
-    canvas.drawCircle(const Offset(33, 16), 2.2, Paint()..color = background);
-    final wave = Path()
-      ..moveTo(4, 39)
-      ..quadraticBezierTo(10, 32, 16, 39)
-      ..quadraticBezierTo(22, 46, 28, 39)
-      ..quadraticBezierTo(34, 32, 44, 39);
+    canvas.drawPath(gull, Paint()..color = textMain);
+    final wind = Path()
+      ..moveTo(10, 39)
+      ..quadraticBezierTo(17, 33, 24, 39)
+      ..quadraticBezierTo(31, 45, 38, 39);
     canvas.drawPath(
-      wave,
+      wind,
       Paint()
-        ..color = textMain
+        ..color = lagoon
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 3,

@@ -8,7 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/models.dart';
 import 'api.dart';
 
-const dbVersion = 1;
+const dbVersion = 2;
 
 Future<void> createSchema(Database db, int version) async {
   await db.execute('''CREATE TABLE spots(
@@ -19,9 +19,14 @@ Future<void> createSchema(Database db, int version) async {
     finish INTEGER NOT NULL, method TEXT, target TEXT, caught TEXT, count INTEGER, size TEXT, notes TEXT,
     photos TEXT, conditions TEXT, lat REAL, lon REAL)''');
   await db.execute('''CREATE TABLE forecasts(
-    key TEXT PRIMARY KEY, weather TEXT NOT NULL, marine TEXT, fetched_at INTEGER NOT NULL)''');
+    key TEXT PRIMARY KEY, weather TEXT NOT NULL, marine TEXT, wind TEXT, fetched_at INTEGER NOT NULL)''');
   await db.execute('CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)');
   await db.execute('CREATE TABLE sent(key TEXT PRIMARY KEY, sent_at INTEGER NOT NULL)');
+}
+
+/// Version 2 keeps the per-model wind beside each cached forecast.
+Future<void> upgradeSchema(Database db, int from, int to) async {
+  if (from < 2) await db.execute('ALTER TABLE forecasts ADD COLUMN wind TEXT');
 }
 
 String forecastKey(double lat, double lon) => '${lat.toStringAsFixed(3)},${lon.toStringAsFixed(3)}';
@@ -39,7 +44,7 @@ class Store {
 
   static Future<Store> open([String? path]) async {
     final dir = path ?? '${await getDatabasesPath()}/fishmate.db';
-    return Store(await openDatabase(dir, version: dbVersion, onCreate: createSchema));
+    return Store(await openDatabase(dir, version: dbVersion, onCreate: createSchema, onUpgrade: upgradeSchema));
   }
 
   Future<List<Spot>> spots() async => (await db.query('spots', orderBy: 'last_used DESC')).map(Spot.fromMap).toList();
@@ -110,7 +115,7 @@ class Store {
     if (rows.isEmpty) return null;
     final r = rows.first;
     return (
-      raw: RawForecast(r['weather'] as String, r['marine'] as String?),
+      raw: RawForecast(r['weather'] as String, r['marine'] as String?, r['wind'] as String?),
       fetchedAt: DateTime.fromMillisecondsSinceEpoch(r['fetched_at'] as int, isUtc: true),
     );
   }
@@ -120,6 +125,7 @@ class Store {
       'key': key,
       'weather': raw.weather,
       'marine': raw.marine,
+      'wind': raw.wind,
       'fetched_at': at.millisecondsSinceEpoch,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     await db.delete(

@@ -30,9 +30,9 @@ const regulationLinks = {
 };
 
 const privacyText = '''
-FishMate has no accounts, no advertising and no tracking. Your spots, logbook, photos and settings stay on this phone.
+Gullwind has no accounts, no advertising and no tracking. Your spots, logbook, photos and settings stay on this phone.
 
-To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). Place searches send the words you type to Open-Meteo. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
+To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). The four-model wind forecast uses the same coordinates. To show measured wind, a box about 200 km across around the spot is sent to the United States National Weather Service (aviationweather.gov). Place searches send the words you type to Open-Meteo. The Map tab sends the corners of the area you are looking at to Open-Meteo, and downloads map pictures from OpenStreetMap (openstreetmap.org), which can tell roughly which area you are viewing. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
 
 Opening Windy, the Bureau of Meteorology or a fisheries website hands you to your web browser, and that site's own privacy policy applies. A Windy link contains the spot's coordinates.
 
@@ -44,11 +44,13 @@ Nothing leaves the phone otherwise unless you export your logbook yourself. Andr
 const sourcesText = '''
 Weather and marine forecasts, and place search: Open-Meteo.com (CC BY 4.0). Place data from GeoNames. Marine models include those of Copernicus Marine, ECMWF, NOAA NCEP, DWD and Copernicus C3S (ERA5-Ocean).
 
-All values are modelled forecasts, not measured observations. Sea level and currents are coarse ocean model output and are not tide predictions. Nothing here is suitable for navigation.
+Wind blends the ECMWF, DWD ICON, UK Met Office and NOAA GFS models, corrected against airport measurements. Measured airport wind: aviationweather.gov.
+
+Everything except the measured airport wind is a modelled forecast. Sea level and currents are coarse ocean model output and are not tide predictions. Nothing here is suitable for navigation.
 
 Sun and moon times are calculated on the phone.
 
-Official warnings are not fetched by FishMate. Use the Bureau of Meteorology links.
+Official warnings are not fetched by Gullwind. Use the Bureau of Meteorology links.
 ''';
 
 class SettingsScreen extends StatelessWidget {
@@ -276,7 +278,7 @@ class SettingsScreen extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.description_outlined),
           title: const Text('Open source licences'),
-          onTap: () => showLicensePage(context: context, applicationName: 'FishMate'),
+          onTap: () => showLicensePage(context: context, applicationName: 'Gullwind'),
         ),
         const _UpdateTile(),
       ],

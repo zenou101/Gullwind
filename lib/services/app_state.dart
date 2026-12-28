@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../data/api.dart';
 import '../data/db.dart';
+import '../data/observed.dart';
 import '../engine/personal.dart';
 import '../models/models.dart';
 import 'assessment.dart';
@@ -25,7 +26,7 @@ Future<({double? lat, double? lon, String? problem})> deviceLocator() async {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      return fail('FishMate does not have permission to use your location. You can search for a place instead.');
+      return fail('Gullwind does not have permission to use your location. You can search for a place instead.');
     }
     Position p;
     try {
@@ -71,6 +72,10 @@ class AppState extends ChangeNotifier {
   Spot? spot;
   Forecast? forecast;
   Assessment? assessment;
+
+  /// Wind measured near the current spot, when an airport is close enough.
+  ObservedWind? observed;
+  DateTime? _observedChecked;
   bool loading = false;
 
   /// Why the last refresh failed. The cached forecast, if any, stays visible.
@@ -91,6 +96,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _loadCache() async {
     forecast = null;
+    observed = null;
+    _observedChecked = null;
     error = null;
     final s = spot;
     if (s != null) {
@@ -142,6 +149,23 @@ class AppState extends ChangeNotifier {
       await refresh();
     } else {
       recalculate();
+      await _loadObserved();
+    }
+  }
+
+  /// A bonus on top of the forecast: any failure just leaves it out.
+  /// Airports report every half hour, so asking more often gains nothing.
+  Future<void> _loadObserved() async {
+    final s = spot, checked = _observedChecked;
+    if (s == null || (checked != null && now().difference(checked) < const Duration(minutes: 15))) return;
+    _observedChecked = now();
+    try {
+      final body = await api.get(observedUri(s.latitude, s.longitude));
+      if (spot?.id != s.id) return;
+      observed = parseObserved(body, s.latitude, s.longitude, now());
+      notifyListeners();
+    } on ApiException {
+      return;
     }
   }
 
@@ -170,7 +194,8 @@ class AppState extends ChangeNotifier {
       recalculate();
     }
     // The spot was changed while the request was in flight.
-    if (spot?.id != s.id) await refreshIfOld();
+    if (spot?.id != s.id) return refreshIfOld();
+    if (error == null) await _loadObserved();
   }
 
   Future<void> selectSpot(Spot s) async {

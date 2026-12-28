@@ -30,17 +30,17 @@ void main() {
 
   test('blends between points and locates them', () {
     final g = grid(
-      MapLayer.wind,
+      MapLayer.waves,
       (p) => {
-        'wind_speed_10m': [p.isEven ? 10 : 30],
-        'wind_direction_10m': [270],
+        'wave_height': [p.isEven ? 10 : 30],
+        'wave_direction': [270],
       },
     );
     expect(g.sample(0, 0.5, 0.5), closeTo(20, 0.001));
     final at = g.bounds.locate(-31, 116);
     expect(at.u, closeTo(1, 0.001));
     expect(at.v, closeTo(0, 0.001));
-    // A westerly blows towards the east.
+    // Waves from the west travel towards the east.
     final flow = g.flow(0, 0.5, 0.5)!;
     expect(flow.east, closeTo(20, 0.001));
     expect(flow.south, closeTo(0, 0.001));
