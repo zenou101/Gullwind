@@ -1,6 +1,9 @@
 /// App shell: four destinations and a settings button.
 library;
 
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/app_state.dart';
@@ -48,14 +51,21 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int _tab = 0;
 
+  /// Moves an open app on to the next hour.
+  late final Timer _clock;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _clock = Timer.periodic(const Duration(minutes: 5), (_) {
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused) widget.state.refreshIfOld();
+    });
   }
 
   @override
   void dispose() {
+    _clock.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -76,73 +86,66 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       },
       child: ListenableBuilder(
         listenable: state,
-        builder: (context, _) => Scaffold(
-          extendBody: true,
-          appBar: AppBar(
-            title: _tab == 0
-                ? const Row(
-                    children: [
-                      Logo(),
-                      SizedBox(width: 10),
-                      Flexible(child: Text('Gullwind', overflow: TextOverflow.ellipsis)),
+        builder: (context, _) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: Scaffold(
+            extendBody: true,
+            // Home paints its own sky right up to the status bar.
+            appBar: _tab == 0
+                ? null
+                : AppBar(
+                    title: Text(const ['', 'Forecast', 'Map', 'Fishing spots', 'Logbook'][_tab]),
+                    actions: [
+                      SettingsButton(state: state),
+                      const SizedBox(width: 12),
                     ],
-                  )
-                : Text(const ['', 'Forecast', 'Map', 'Fishing spots', 'Logbook'][_tab]),
-            actions: [
-              IconButton(
-                tooltip: 'Settings',
-                iconSize: 30,
-                icon: const Icon(Icons.settings_outlined),
-                onPressed: () =>
-                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(state: state))),
+                  ),
+            // Lists scroll on under the glass bar; the builder passes its height down.
+            body: Builder(
+              builder: (context) => SafeArea(
+                top: _tab != 0,
+                bottom: false,
+                child: switch (_tab) {
+                  0 => HomeScreen(state: state),
+                  1 => ForecastScreen(state: state),
+                  2 => MapScreen(state: state),
+                  3 => SpotsScreen(state: state, onChosen: () => setState(() => _tab = 0)),
+                  _ => LogbookScreen(state: state),
+                },
               ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          // Lists scroll on under the glass bar; the builder passes its height down.
-          body: Builder(
-            builder: (context) => SafeArea(
-              bottom: false,
-              child: switch (_tab) {
-                0 => HomeScreen(state: state),
-                1 => ForecastScreen(state: state),
-                2 => MapScreen(state: state),
-                3 => SpotsScreen(state: state, onChosen: () => setState(() => _tab = 0)),
-                _ => LogbookScreen(state: state),
-              },
             ),
-          ),
-          bottomNavigationBar: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-            child: Glass(
-              radius: 34,
-              child: MediaQuery.removePadding(
-                context: context,
-                removeBottom: true,
-                // Without this the bar reserves room for the status bar.
-                removeTop: true,
-                // Keeps the five labels on one line at very large font sizes.
-                // Inside removePadding, which would otherwise undo it.
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.05,
-                  child: NavigationBar(
-                    selectedIndex: _tab,
-                    onDestinationSelected: (i) => setState(() => _tab = i),
-                    destinations: const [
-                      NavigationDestination(
-                        icon: Icon(Icons.home_outlined),
-                        selectedIcon: Icon(Icons.home_rounded),
-                        label: 'Home',
-                      ),
-                      NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Forecast'),
-                      NavigationDestination(
-                        icon: Icon(Icons.map_outlined),
-                        selectedIcon: Icon(Icons.map),
-                        label: 'Map',
-                      ),
-                      NavigationDestination(icon: Icon(Icons.place_outlined), label: 'Spots'),
-                      NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Logbook'),
-                    ],
+            bottomNavigationBar: SafeArea(
+              minimum: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+              child: Glass(
+                radius: 34,
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: true,
+                  // Without this the bar reserves room for the status bar.
+                  removeTop: true,
+                  // Keeps the five labels on one line at very large font sizes.
+                  // Inside removePadding, which would otherwise undo it.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.05,
+                    child: NavigationBar(
+                      selectedIndex: _tab,
+                      onDestinationSelected: (i) => setState(() => _tab = i),
+                      destinations: const [
+                        NavigationDestination(
+                          icon: Icon(Icons.home_outlined),
+                          selectedIcon: Icon(Icons.home_rounded),
+                          label: 'Home',
+                        ),
+                        NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Forecast'),
+                        NavigationDestination(
+                          icon: Icon(Icons.map_outlined),
+                          selectedIcon: Icon(Icons.map),
+                          label: 'Map',
+                        ),
+                        NavigationDestination(icon: Icon(Icons.place_outlined), label: 'Spots'),
+                        NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Logbook'),
+                      ],
+                    ),
                   ),
                 ),
               ),

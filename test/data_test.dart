@@ -113,12 +113,15 @@ void main() {
       final api = OpenMeteoApi(
         delay: (_) async {},
         client: MockClient((r) async {
-          seen.add(r.url.queryParameters['latitude']!);
+          seen.addAll(r.url.queryParameters['latitude']!.split(','));
           return http.Response(raw(start).weather, 200);
         }),
       );
       await api.fetch(-32.0567891, 115.7456789);
-      expect(seen, everyElement('-32.057'));
+      expect(seen, contains('-32.057'));
+      // The search for the nearest open water starts from the rounded spot too.
+      expect(seen, everyElement(matches(r'^-\d+\.\d{1,3}$')));
+      expect(seen, isNot(contains(startsWith('-32.0567'))));
     });
   });
 

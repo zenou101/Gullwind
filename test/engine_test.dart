@@ -94,7 +94,7 @@ void main() {
       expect(h.score, isNotNull);
       expect(h.weatherOnly, isTrue);
       expect(h.missingEssential, containsAll([Factor.waves, Factor.tide]));
-      expect(h.hazards.map((z) => z.message).join(), contains('missing'));
+      expect(h.hazards.map((z) => z.message).join(), contains('No wave forecast'));
     });
 
     test('unknown waves are never good enough for open water or rocks', () {
@@ -210,7 +210,7 @@ void main() {
     test('open water without waves yields no recommendation', () {
       final a = run(raw(start, withMarine: false), method: FishingMethod.offshore);
       expect(a.nextBest, isNull);
-      expect(a.days[1].drawbacks.first, contains('No wave or tide data'));
+      expect(a.days[1].drawbacks.first, contains('sea data is missing'));
     });
 
     test('an expired forecast recommends nothing', () {

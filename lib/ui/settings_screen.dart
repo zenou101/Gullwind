@@ -53,6 +53,20 @@ Sun and moon times are calculated on the phone.
 Official warnings are not fetched by Gullwind. Use the Bureau of Meteorology links.
 ''';
 
+class SettingsButton extends StatelessWidget {
+  const SettingsButton({super.key, required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Settings',
+    iconSize: 28,
+    style: IconButton.styleFrom(backgroundColor: const Color(0x3D061826), minimumSize: const Size.square(52)),
+    icon: const Icon(Icons.settings_outlined, color: textMain),
+    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(state: state))),
+  );
+}
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.state});
   final AppState state;
@@ -92,195 +106,207 @@ class SettingsScreen extends StatelessWidget {
     final favourites = state.spots.where((x) => x.favourite).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 32),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       children: [
-        const SectionTitle('Fishing'),
-        if (spot != null) ...[
-          choice('Fishing method for ${spot.name}', spot.method.label, () async {
-            final m = await pickOne(context, 'Fishing method', FishingMethod.values, (m) => m.label, spot.method);
-            if (m != null) await state.updateSpot(spot.copyWith(method: m));
-          }),
-          choice('Target species for ${spot.name}', speciesById(spot.speciesId).name, () async {
-            final x = await pickOne(context, 'Target species', speciesList, (x) => x.name, speciesById(spot.speciesId));
-            if (x != null) await state.updateSpot(spot.copyWith(speciesId: x.id));
-          }),
-        ],
-        if (state.spots.isNotEmpty)
-          choice(
-            'Location shown when the app opens',
-            state.spots.where((x) => x.id == s.defaultSpot).firstOrNull?.name ?? 'Last one used',
-            () async {
-              final v = await pickOne<int>(
+        Group('Fishing', [
+          if (spot != null) ...[
+            choice('Fishing method for ${spot.name}', spot.method.label, () async {
+              final m = await pickOne(context, 'Fishing method', FishingMethod.values, (m) => m.label, spot.method);
+              if (m != null) await state.updateSpot(spot.copyWith(method: m));
+            }),
+            choice('Target species for ${spot.name}', speciesById(spot.speciesId).name, () async {
+              final x = await pickOne(
                 context,
-                'Default location',
-                [0, ...state.spots.map((x) => x.id!)],
-                (id) => id == 0 ? 'Last one used' : state.spots.firstWhere((x) => x.id == id).name,
-                s.defaultSpot ?? 0,
+                'Target species',
+                speciesList,
+                (x) => x.name,
+                speciesById(spot.speciesId),
               );
-              if (v != null) await state.set('defaultSpot', v);
+              if (x != null) await state.updateSpot(spot.copyWith(speciesId: x.id));
+            }),
+          ],
+          if (state.spots.isNotEmpty)
+            choice(
+              'Location shown when the app opens',
+              state.spots.where((x) => x.id == s.defaultSpot).firstOrNull?.name ?? 'Last one used',
+              () async {
+                final v = await pickOne<int>(
+                  context,
+                  'Default location',
+                  [0, ...state.spots.map((x) => x.id!)],
+                  (id) => id == 0 ? 'Last one used' : state.spots.firstWhere((x) => x.id == id).name,
+                  s.defaultSpot ?? 0,
+                );
+                if (v != null) await state.set('defaultSpot', v);
+              },
+            ),
+          toggle(
+            'Include night-time fishing',
+            'nightFishing',
+            s.nightFishing,
+            'Otherwise only times from an hour before sunrise to an hour after sunset are suggested.',
+          ),
+        ]),
+        Group('Notifications', [
+          SwitchListTile(
+            title: const Text('Tell me about excellent conditions'),
+            subtitle: const Text('Checked about every 6 hours. Android may delay checks, so timing is not exact.'),
+            value: s.notifications,
+            onChanged: (v) async {
+              if (!await state.setNotifications(v) && context.mounted) {
+                showMessage(context, 'Android did not allow notifications. You can allow them in your phone settings.');
+              }
             },
           ),
-        toggle(
-          'Include night-time fishing',
-          'nightFishing',
-          s.nightFishing,
-          'Otherwise only times from an hour before sunrise to an hour after sunset are suggested.',
-        ),
-
-        const SectionTitle('Notifications'),
-        SwitchListTile(
-          title: const Text('Tell me about excellent conditions'),
-          subtitle: const Text('Checked about every 6 hours. Android may delay checks, so timing is not exact.'),
-          value: s.notifications,
-          onChanged: (v) async {
-            if (!await state.setNotifications(v) && context.mounted) {
-              showMessage(context, 'Android did not allow notifications. You can allow them in your phone settings.');
-            }
-          },
-        ),
-        if (s.notifications) ...[
-          if (favourites.isEmpty)
-            const ListTile(title: Text('Save a fishing spot to receive alerts.'))
-          else
-            for (final f in favourites)
-              SwitchListTile(
-                title: Text('Alerts for ${f.name}'),
-                subtitle: Text('${f.method.label} · ${speciesById(f.speciesId).name}'),
-                value: f.notify,
-                onChanged: (v) => state.updateSpot(f.copyWith(notify: v)),
-              ),
+          if (s.notifications) ...[
+            if (favourites.isEmpty)
+              const ListTile(title: Text('Save a fishing spot to receive alerts.'))
+            else
+              for (final f in favourites)
+                SwitchListTile(
+                  title: Text('Alerts for ${f.name}'),
+                  subtitle: Text('${f.method.label}, ${speciesById(f.speciesId).name.toLowerCase()}'),
+                  value: f.notify,
+                  onChanged: (v) => state.updateSpot(f.copyWith(notify: v)),
+                ),
+            choice(
+              'Alert me when the score is at least',
+              '${s.threshold}',
+              () => number('Minimum score', 'threshold', [70, 80, 85, 90], (v) => '$v', s.threshold),
+            ),
+            choice(
+              'Quiet from',
+              hour(s.quietStart),
+              () => number('Quiet from', 'quietStart', List.generate(24, (i) => i), hour, s.quietStart),
+            ),
+            choice(
+              'Quiet until',
+              hour(s.quietEnd),
+              () => number('Quiet until', 'quietEnd', List.generate(24, (i) => i), hour, s.quietEnd),
+            ),
+          ],
+        ]),
+        Group('Reading and listening', [
           choice(
-            'Alert me when the score is at least',
-            '${s.threshold}',
-            () => number('Minimum score', 'threshold', [70, 80, 85, 90], (v) => '$v', s.threshold),
-          ),
-          choice(
-            'Quiet from',
-            hour(s.quietStart),
-            () => number('Quiet from', 'quietStart', List.generate(24, (i) => i), hour, s.quietStart),
+            'Text size',
+            sizes[s.textScale] ?? 'Normal',
+            () => number('Text size', 'textScale', sizes.keys.toList(), (v) => sizes[v]!, s.textScale),
           ),
           choice(
-            'Quiet until',
-            hour(s.quietEnd),
-            () => number('Quiet until', 'quietEnd', List.generate(24, (i) => i), hour, s.quietEnd),
+            'Voice speed',
+            speeds[s.speechRate] ?? 'Normal',
+            () => number('Voice speed', 'speechRate', speeds.keys.toList(), (v) => speeds[v]!, s.speechRate),
           ),
-        ],
-
-        const SectionTitle('Reading and listening'),
-        choice(
-          'Text size',
-          sizes[s.textScale] ?? 'Normal',
-          () => number('Text size', 'textScale', sizes.keys.toList(), (v) => sizes[v]!, s.textScale),
-        ),
-        choice(
-          'Voice speed',
-          speeds[s.speechRate] ?? 'Normal',
-          () => number('Voice speed', 'speechRate', speeds.keys.toList(), (v) => speeds[v]!, s.speechRate),
-        ),
-        choice(
-          'Wind speed in',
-          s.windUnit.label,
-          () => number('Wind speed in', 'windUnit', WindUnit.values, (u) => u.label, s.windUnit),
-        ),
-        choice(
-          'Temperature in',
-          s.fahrenheit ? 'Fahrenheit' : 'Celsius',
-          () =>
-              number('Temperature in', 'fahrenheit', [false, true], (v) => v ? 'Fahrenheit' : 'Celsius', s.fahrenheit),
-        ),
-
-        const SectionTitle('Advanced'),
-        toggle('Open charts automatically', 'advanced', s.advanced),
-        toggle('Show solunar periods', 'solunar', s.solunar, 'An uncertain fishing indicator. Never affects scores.'),
-        ListTile(
-          leading: const Icon(Icons.refresh_rounded),
-          title: const Text('Refresh the forecast now'),
-          onTap: () async {
-            await state.refresh();
-            if (context.mounted) showMessage(context, state.error ?? 'Forecast refreshed.');
-          },
-        ),
-
-        const SectionTitle('Fishing rules'),
-        const ListTile(
-          title: Text(
-            'Bag limits, size limits, licences, protected species and closed seasons. Check before you fish.',
+          choice(
+            'Wind speed in',
+            s.windUnit.label,
+            () => number('Wind speed in', 'windUnit', WindUnit.values, (u) => u.label, s.windUnit),
           ),
-        ),
-        for (final e in regulationLinks.entries)
+          choice(
+            'Temperature in',
+            s.fahrenheit ? 'Fahrenheit' : 'Celsius',
+            () => number(
+              'Temperature in',
+              'fahrenheit',
+              [false, true],
+              (v) => v ? 'Fahrenheit' : 'Celsius',
+              s.fahrenheit,
+            ),
+          ),
+        ]),
+        Group('Advanced', [
+          toggle('Open charts automatically', 'advanced', s.advanced),
+          toggle('Show solunar periods', 'solunar', s.solunar, 'An uncertain fishing indicator. Never affects scores.'),
           ListTile(
-            leading: const Icon(Icons.gavel_rounded),
-            title: Text(e.key),
-            trailing: const Icon(Icons.open_in_new_rounded),
-            onTap: () => openLink(context, e.value),
+            leading: const Icon(Icons.refresh_rounded),
+            title: const Text('Refresh the forecast now'),
+            onTap: () async {
+              await state.refresh();
+              if (context.mounted) showMessage(context, state.error ?? 'Forecast refreshed.');
+            },
           ),
-
-        const SectionTitle('Species information'),
-        ListTile(
-          leading: const Icon(Icons.set_meal_outlined),
-          title: const Text('Fish guide and sources'),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SpeciesScreen())),
-        ),
-
-        const SectionTitle('Your data'),
-        ListTile(
-          leading: const Icon(Icons.ios_share_rounded),
-          title: const Text('Export fishing log'),
-          subtitle: const Text('A spreadsheet file, without photos'),
-          onTap: () async {
-            if (state.trips.isEmpty) return showMessage(context, 'There are no trips to export yet.');
-            try {
-              final file = File('${(await getTemporaryDirectory()).path}/fishmate-log.csv');
-              await file.writeAsString(tripsToCsv(state.trips));
-              await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'text/csv')]));
-            } catch (_) {
-              if (context.mounted) showMessage(context, 'The log could not be exported.');
-            }
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.delete_outline_rounded),
-          title: const Text('Delete the fishing log'),
-          onTap: () async {
-            if (await confirm(
-              context,
-              'Delete every trip?',
-              'This cannot be undone. Export first if unsure.',
-              'Delete',
-            )) {
-              await state.deleteAllTrips();
-            }
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.delete_forever_outlined),
-          title: const Text('Delete all my data'),
-          subtitle: const Text('Spots, trips, settings and saved forecasts'),
-          onTap: () async {
-            if (await confirm(context, 'Delete everything?', 'This cannot be undone.', 'Delete')) {
-              await state.deleteEverything();
-              if (context.mounted) Navigator.pop(context);
-            }
-          },
-        ),
-
-        const SectionTitle('About'),
-        ListTile(
-          leading: const Icon(Icons.privacy_tip_outlined),
-          title: const Text('Privacy'),
-          onTap: () => _page(context, 'Privacy', privacyText),
-        ),
-        ListTile(
-          leading: const Icon(Icons.info_outline_rounded),
-          title: const Text('Data sources and limits'),
-          onTap: () => _page(context, 'Data sources', sourcesText),
-        ),
-        ListTile(
-          leading: const Icon(Icons.description_outlined),
-          title: const Text('Open source licences'),
-          onTap: () => showLicensePage(context: context, applicationName: 'Gullwind'),
-        ),
-        const _UpdateTile(),
+        ]),
+        Group('Fishing rules', [
+          const ListTile(
+            title: Text(
+              'Bag limits, size limits, licences, protected species and closed seasons. Check before you fish.',
+            ),
+          ),
+          for (final e in regulationLinks.entries)
+            ListTile(
+              leading: const Icon(Icons.gavel_rounded),
+              title: Text(e.key),
+              trailing: const Icon(Icons.open_in_new_rounded),
+              onTap: () => openLink(context, e.value),
+            ),
+        ]),
+        Group('Species information', [
+          ListTile(
+            leading: const Icon(Icons.set_meal_outlined),
+            title: const Text('Fish guide and sources'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SpeciesScreen())),
+          ),
+        ]),
+        Group('Your data', [
+          ListTile(
+            leading: const Icon(Icons.ios_share_rounded),
+            title: const Text('Export fishing log'),
+            subtitle: const Text('A spreadsheet file, without photos'),
+            onTap: () async {
+              if (state.trips.isEmpty) return showMessage(context, 'There are no trips to export yet.');
+              try {
+                final file = File('${(await getTemporaryDirectory()).path}/fishmate-log.csv');
+                await file.writeAsString(tripsToCsv(state.trips));
+                await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'text/csv')]));
+              } catch (_) {
+                if (context.mounted) showMessage(context, 'The log could not be exported.');
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline_rounded),
+            title: const Text('Delete the fishing log'),
+            onTap: () async {
+              if (await confirm(
+                context,
+                'Delete every trip?',
+                'This cannot be undone. Export first if unsure.',
+                'Delete',
+              )) {
+                await state.deleteAllTrips();
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_forever_outlined),
+            title: const Text('Delete all my data'),
+            subtitle: const Text('Spots, trips, settings and saved forecasts'),
+            onTap: () async {
+              if (await confirm(context, 'Delete everything?', 'This cannot be undone.', 'Delete')) {
+                await state.deleteEverything();
+                if (context.mounted) Navigator.pop(context);
+              }
+            },
+          ),
+        ]),
+        Group('About', [
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Privacy'),
+            onTap: () => _page(context, 'Privacy', privacyText),
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline_rounded),
+            title: const Text('Data sources and limits'),
+            onTap: () => _page(context, 'Data sources', sourcesText),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text('Open source licences'),
+            onTap: () => showLicensePage(context: context, applicationName: 'Gullwind'),
+          ),
+          const _UpdateTile(),
+        ]),
       ],
     );
   }

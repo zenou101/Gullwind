@@ -14,6 +14,7 @@ import '../services/format.dart';
 import '../services/settings.dart';
 import 'common.dart';
 import 'map_screen.dart' show layerColor;
+import 'sea_panel.dart' show HourScrubber;
 
 /// Sailors' names for wind strength, the way they are used on Australian coasts.
 String windName(double kmh) {
@@ -71,9 +72,7 @@ class _WindPanelState extends State<WindPanel> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        current
-                            ? 'Wind now'
-                            : 'Wind ${dayName(t, widget.a.today).replaceFirst('Tod', 'tod').replaceFirst('Tom', 'tom')} at ${shortClock(t)}',
+                        current ? 'Wind now' : 'Wind ${whenName(t, widget.a.today)} at ${shortClock(t)}',
                         style: soft,
                       ),
                       const SizedBox(height: 2),
@@ -111,45 +110,14 @@ class _WindPanelState extends State<WindPanel> {
               'Likely ${s.windNumber(h.windLow!)} to ${s.wind(h.windHigh)}, gusts ${s.windNumber(h.windGusts ?? speed)}',
             ),
           const SizedBox(height: 16),
-          Semantics(
+          HourScrubber(
+            count: hours.length,
+            onPick: (i) => setState(() => _picked = hours[i].time),
+            painter: _WindPainter(hours, index),
             label:
                 'Wind over the next ${hours.length} hours, strongest ${s.wind(top.windSpeed)} '
                 '${dayName(local(top.time, zone), widget.a.today)} at ${shortClock(local(top.time, zone))}',
-            child: LayoutBuilder(
-              builder: (context, box) {
-                void pick(double x) {
-                  final i = (x / box.maxWidth * (hours.length - 1)).round().clamp(0, hours.length - 1);
-                  setState(() => _picked = hours[i].time);
-                }
-
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (d) => pick(d.localPosition.dx),
-                  onHorizontalDragUpdate: (d) => pick(d.localPosition.dx),
-                  child: SizedBox(
-                    height: 132,
-                    width: double.infinity,
-                    child: CustomPaint(painter: _WindPainter(hours, index)),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 6),
-          ExcludeSemantics(
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.2,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    Text(
-                      shortClock(local(hours[(hours.length - 1) * i ~/ 2].time, zone)),
-                      style: const TextStyle(color: textSoft, fontSize: 14),
-                    ),
-                ],
-              ),
-            ),
+            times: [for (var i = 0; i < 3; i++) shortClock(local(hours[(hours.length - 1) * i ~/ 2].time, zone))],
           ),
           const SizedBox(height: 12),
           if (h.windAgreement != null) Text('${h.windAgreement!.label}.', style: soft),

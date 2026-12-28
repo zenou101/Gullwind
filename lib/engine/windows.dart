@@ -114,7 +114,7 @@ class DaySummary {
     final ids = count.keys.toList()
       ..sort((a, b) => (count[b]! * worst[b]!.weight).compareTo(count[a]! * worst[a]!.weight));
     return [
-      if (daytime.any((h) => h.weatherOnly)) 'No wave or tide data here, so this is based on the weather.',
+      if (daytime.any((h) => h.weatherOnly)) 'Some sea data is missing here, so this leans on the weather.',
       for (final id in ids.take(3)) _sentence(worst[id]!.note),
     ];
   }

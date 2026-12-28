@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import '../data/api.dart';
 import '../data/db.dart';
 import '../data/observed.dart';
+import '../data/sea.dart';
 import '../engine/personal.dart';
 import '../models/models.dart';
 import 'assessment.dart';
@@ -85,6 +86,9 @@ class AppState extends ChangeNotifier {
 
   static const autoRefreshAfter = Duration(hours: 1);
 
+  /// Sooner when the sea forecast could not be downloaded.
+  static const retrySeaAfter = Duration(minutes: 5);
+
   Future<void> start() async {
     settings = Settings(await store.settings());
     spots = await store.spots();
@@ -147,7 +151,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> refreshIfOld() async {
     final f = forecast;
-    if (f == null || now().difference(f.fetchedAt) > autoRefreshAfter) {
+    if (f == null || now().difference(f.fetchedAt) > (f.seaIncomplete ? retrySeaAfter : autoRefreshAfter)) {
       await refresh();
     } else {
       recalculate();
@@ -172,6 +176,22 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// A failed sea download must not wipe out a good one from earlier today.
+  Future<RawForecast> _keepSea(RawForecast raw, String key, DateTime at) async {
+    if (raw.marine != null) return raw;
+    final old = await store.cachedForecast(key);
+    final marine = old?.raw.marine;
+    if (marine == null) return raw;
+    try {
+      final kept = keepMarine(marine, old!.fetchedAt);
+      final from = keptFrom(kept);
+      if (from == null || at.difference(from) > Forecast.expiredAfter) return raw;
+      return RawForecast(raw.weather, kept, raw.wind);
+    } catch (_) {
+      return raw;
+    }
+  }
+
   Future<void> refresh() async {
     final s = spot;
     if (s == null || loading) return;
@@ -180,9 +200,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       final at = now();
-      final raw = await api.fetch(s.latitude, s.longitude);
+      final key = forecastKey(s.latitude, s.longitude);
+      final raw = await _keepSea(await api.fetch(s.latitude, s.longitude), key, at);
       final parsed = parseForecast(raw, at, s.latitude, s.longitude);
-      await store.cacheForecast(forecastKey(s.latitude, s.longitude), raw, at);
+      await store.cacheForecast(key, raw, at);
       if (spot?.id == s.id) {
         forecast = parsed;
         if (s.timezone != parsed.timezone) {
@@ -192,6 +213,9 @@ class AppState extends ChangeNotifier {
       }
     } on ApiException catch (e) {
       if (spot?.id == s.id) error = e.message;
+    } catch (e, stack) {
+      debugPrint('Refresh failed: $e\n$stack');
+      if (spot?.id == s.id) error = 'The forecast could not be read. Please try again.';
     } finally {
       loading = false;
       recalculate();
@@ -302,6 +326,7 @@ class AppState extends ChangeNotifier {
     final out = <String, Object?>{
       'wind': mean((h) => h.windSpeed),
       'wave': mean((h) => h.waveHeight),
+      'swell': mean((h) => h.swellHeight),
       'pressure': mean((h) => h.pressure),
       'sea': mean((h) => h.seaTemp),
       'air': mean((h) => h.airTemp),

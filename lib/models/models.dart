@@ -170,12 +170,32 @@ class HourData {
 }
 
 class Forecast {
-  const Forecast({required this.hours, required this.timezone, required this.fetchedAt, required this.marineAvailable});
+  const Forecast({
+    required this.hours,
+    required this.timezone,
+    required this.fetchedAt,
+    required this.marineAvailable,
+    this.waveDistanceKm,
+    this.seaKeptFrom,
+    this.seaIncomplete = false,
+  });
 
   final List<HourData> hours;
   final String timezone;
   final DateTime fetchedAt;
   final bool marineAvailable;
+
+  /// How far away the water is that the waves are forecast for.
+  final double? waveDistanceKm;
+
+  /// When the sea forecast was downloaded, if older than the rest.
+  final DateTime? seaKeptFrom;
+
+  /// The latest sea download failed, so it is worth trying again soon.
+  final bool seaIncomplete;
+
+  /// Too far off to speak for the spot itself: sheltered water differs.
+  bool get wavesFromAfar => (waveDistanceKm ?? 0) > 15;
 
   /// Older than this and the app labels the forecast as out of date.
   static const staleAfter = Duration(hours: 6);

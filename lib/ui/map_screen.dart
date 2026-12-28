@@ -38,6 +38,15 @@ const _scales = <MapLayer, List<(double, int)>>{
     (4, 0xFFE5546B),
     (6, 0xFFB05BD8),
   ],
+  MapLayer.swell: [
+    (0, 0xFF2D5FB0),
+    (0.5, 0xFF1FA6B8),
+    (1, 0xFF45C87A),
+    (1.5, 0xFFD9D84E),
+    (2.5, 0xFFF29E45),
+    (4, 0xFFE5546B),
+    (6, 0xFFB05BD8),
+  ],
   MapLayer.rain: [
     (0, 0x001FA6B8),
     (0.1, 0x001FA6B8),
@@ -211,7 +220,7 @@ class _MapScreenState extends State<MapScreen> {
 
   String _format(double value) => switch (_layer) {
     MapLayer.wind => widget.state.settings.wind(value),
-    MapLayer.waves => '${value.toStringAsFixed(1)} m',
+    MapLayer.waves || MapLayer.swell => '${value.toStringAsFixed(1)} m',
     MapLayer.rain => '${value.toStringAsFixed(1)} mm in the hour',
     MapLayer.temperature => widget.state.settings.temp(value),
   };
@@ -428,13 +437,15 @@ class _LayerPicker extends StatelessWidget {
                       height: 48,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: layer == selected ? lagoon : Colors.transparent,
+                        color: layer == selected ? textMain : Colors.transparent,
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: Text(
-                        layer.label,
-                        maxLines: 1,
-                        style: TextStyle(fontWeight: FontWeight.w700, color: layer == selected ? onLagoon : textMain),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          layer.label,
+                          style: TextStyle(fontWeight: FontWeight.w700, color: layer == selected ? ink : textMain),
+                        ),
                       ),
                     ),
                   ),
@@ -527,7 +538,7 @@ class _WeatherLayerState extends State<_WeatherLayer> with SingleTickerProviderS
       ((_screen.height - _area.top) / _area.height).clamp(0, 1),
     );
     // Screen pixels a second for each km/h of wind or metre of wave.
-    final scale = widget.grid.layer == MapLayer.waves ? 11.0 : 1.4;
+    final scale = widget.grid.layer.marine ? 11.0 : 1.4;
     for (final p in _particles) {
       final at = p.trail.isEmpty ? null : p.trail.last;
       final flow = at == null ? null : widget.grid.flow(widget.hour, at.dx, at.dy);

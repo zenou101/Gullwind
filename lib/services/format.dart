@@ -33,6 +33,19 @@ String shortClock(DateTime t) => clock(t).replaceFirst(':00', '');
 String timeRange(DateTime start, DateTime end, tz.Location location) =>
     '${clock(local(start, location))} to ${clock(local(end, location))}';
 
+/// "4 to 6 AM" or "10 AM to 1 PM", for headings.
+String briefRange(DateTime start, DateTime end, tz.Location location) {
+  final a = shortClock(local(start, location)), b = shortClock(local(end, location));
+  final same = a.substring(a.length - 2) == b.substring(b.length - 2);
+  return '${same ? a.substring(0, a.length - 3) : a} to $b';
+}
+
+/// [dayName] for use inside a sentence: "today", "tomorrow", "on Saturday 2 January".
+String whenName(DateTime date, DateTime today) {
+  final name = dayName(date, today);
+  return name == 'Today' || name == 'Tomorrow' ? name.toLowerCase() : 'on $name';
+}
+
 /// "Today", "Tomorrow" or "Saturday 2 January". [date] is a calendar date.
 String dayName(DateTime date, DateTime today) {
   final d = DateTime.utc(

@@ -353,7 +353,7 @@ List<Hazard> assessHazards(HourData h, MethodProfile p) {
     final wave = _maxOf(h.waveHeight, h.swellHeight);
     final period = h.swellPeriod ?? 0;
     if (wave == null) {
-      out.add(const Hazard(HazardLevel.caution, 'Wave and swell data missing: conditions unknown'));
+      out.add(const Hazard(HazardLevel.caution, 'No wave forecast here, so check the water yourself'));
     } else if (wave >= p.waveHazard!) {
       out.add(const Hazard(HazardLevel.hazardous, 'Dangerous waves or swell for this type of fishing'));
     } else if (wave >= p.waveCaution!) {

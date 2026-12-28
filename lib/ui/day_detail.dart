@@ -16,6 +16,8 @@ import '../services/assessment.dart';
 import '../services/format.dart';
 import 'common.dart';
 import 'home.dart' show DayCurve;
+import 'scene.dart';
+import 'sea_panel.dart';
 import 'wind_panel.dart';
 
 const bomTides = 'https://www.bom.gov.au/australia/tides/';
@@ -47,15 +49,66 @@ class DayScreen extends StatelessWidget {
       builder: (context, _) {
         final a = state.assessment;
         final day = a?.days.where((d) => d.date == date).firstOrNull;
+        if (a == null || day == null || day.hours.isEmpty) {
+          return Scaffold(
+            appBar: AppBar(title: Text(a == null ? 'Forecast' : dayName(date, a.today))),
+            body: const Center(child: Text('No forecast for this day.')),
+          );
+        }
         return Scaffold(
-          appBar: AppBar(title: Text(a == null ? 'Forecast' : dayName(date, a.today))),
-          body: SafeArea(
-            child: a == null || day == null || day.hours.isEmpty
-                ? const Center(child: Text('No forecast for this day.'))
-                : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: _content(context, a, day)),
+          body: ListView(
+            padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              _hero(context, a, day),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _content(context, a, day)),
+              ),
+            ],
           ),
         );
       },
+    );
+  }
+
+  /// The sea as it should look at the best time, or at midday without one.
+  Widget _hero(BuildContext context, Assessment a, DaySummary day) {
+    final text = Theme.of(context).textTheme;
+    final best = a.expired ? null : day.best;
+    final shown = best?.hours[best.hours.length ~/ 2] ?? day.hours[day.hours.length ~/ 2];
+    return SeaScene(
+      look: SeaLook.at(shown.time, a.spot.latitude, a.spot.longitude, shown.data),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 6, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const BackButton(color: textMain),
+            Padding(
+              padding: const EdgeInsets.only(left: 12, top: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(dayName(date, a.today), style: text.headlineLarge),
+                        const SizedBox(height: 4),
+                        Text(
+                          best == null ? 'No favourable time' : 'Best ${briefRange(best.start, best.end, a.location)}',
+                          style: text.titleLarge,
+                        ),
+                        if (!a.expired) Text('${day.rating.label} conditions'),
+                      ],
+                    ),
+                  ),
+                  if (day.score != null && !a.expired) ScoreRing(day.score!, day.rating, size: 84),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -81,11 +134,9 @@ class DayScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!a.expired) RatingBadge(day.rating, score: day.score),
-            const SizedBox(height: 10),
             if (best != null && !a.expired) ...[
               Text(
-                'Best time: ${timeRange(best.start, best.end, a.location)}',
+                'Why ${briefRange(best.start, best.end, a.location)}',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
@@ -93,14 +144,30 @@ class DayScreen extends StatelessWidget {
               const SizedBox(height: 12),
               for (final r in best.reasons) Text(r),
             ] else ...[
-              const Text('No favourable fishing time.', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text('What holds it back', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 6),
               for (final r in day.drawbacks) Text(r),
             ],
-            for (final m in day.hazardMessages) Text('⚠ $m', style: const TextStyle(color: amber)),
+            for (final m in day.hazardMessages)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, color: amber),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(m, style: const TextStyle(color: amber)),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
       WindPanel(a: a, hours: [for (final h in day.hours) h.data], settings: state.settings, start: best?.start),
+      if (profile.usesMarine)
+        SeaPanel(a: a, hours: [for (final h in day.hours) h.data], start: best?.start, onRetry: state.refresh),
       const SectionTitle('Hour by hour'),
       Panel(
         padding: 8,
@@ -216,15 +283,12 @@ class DayScreen extends StatelessWidget {
         Panel(
           padding: 0,
           child: ExpansionTile(
-            title: const Text('Charts'),
-            subtitle: const Text('Air pressure and waves'),
+            title: const Text('Air pressure'),
             initiallyExpanded: state.settings.advanced,
             shape: const Border(),
             childrenPadding: const EdgeInsets.all(16),
             children: [
               LineChart(title: 'Air pressure (hPa)', points: [for (final h in day.hours) _pt(a, h, h.data.pressure)]),
-              if (profile.usesMarine)
-                LineChart(title: 'Wave height (m)', points: [for (final h in day.hours) _pt(a, h, h.data.waveHeight)]),
             ],
           ),
         ),
@@ -245,6 +309,12 @@ class _HourTile extends StatelessWidget {
     final d = hour.data;
     final s = state.settings;
     final hazard = hour.hazardLevel;
+    final usesSea = methodProfiles[a.spot.method]!.usesMarine;
+    final sea = [
+      if (usesSea && d.waveHeight != null) 'waves ${d.waveHeight!.toStringAsFixed(1)} m',
+      if (usesSea && d.swellHeight != null) 'swell ${d.swellHeight!.toStringAsFixed(1)} m',
+      if ((d.precipitation ?? 0) >= 0.2) 'rain ${d.precipitation!.toStringAsFixed(1)} mm',
+    ].join(', ');
     final color = hazard == HazardLevel.hazardous ? bad : ratingColor(hour.rating);
     final label = hazard == HazardLevel.hazardous ? 'Hazardous' : hour.rating.label;
     return MergeSemantics(
@@ -273,12 +343,16 @@ class _HourTile extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Text(
-                    'Wind ${s.wind(d.windSpeed)} · ${s.temp(d.airTemp)}'
-                    '${d.waveHeight == null ? '' : ' · waves ${d.waveHeight!.toStringAsFixed(1)} m'}'
-                    '${(d.precipitation ?? 0) >= 0.2 ? ' · rain ${d.precipitation!.toStringAsFixed(1)} mm' : ''}',
-                    style: const TextStyle(color: textSoft, fontSize: 15),
+                  Row(
+                    children: [
+                      if (d.windDirection != null) ...[
+                        FlowArrow(d.windDirection!, size: 18, color: lagoon),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(child: Text('Wind ${s.wind(d.windSpeed)}, ${s.temp(d.airTemp)}')),
+                    ],
                   ),
+                  if (sea.isNotEmpty) Text('${sea[0].toUpperCase()}${sea.substring(1)}'),
                 ],
               ),
             ),
@@ -287,18 +361,6 @@ class _HourTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Turning points of the modelled sea level. Not a tide table.
-List<({DateTime time, double level, bool high})> turningPoints(List<HourScore> hours) {
-  final out = <({DateTime time, double level, bool high})>[];
-  for (var i = 1; i + 1 < hours.length; i++) {
-    final a = hours[i - 1].data.seaLevel, b = hours[i].data.seaLevel, c = hours[i + 1].data.seaLevel;
-    if (a == null || b == null || c == null) continue;
-    if (b > a && b >= c) out.add((time: hours[i].time, level: b, high: true));
-    if (b < a && b <= c) out.add((time: hours[i].time, level: b, high: false));
-  }
-  return out;
 }
 
 class _TidePanel extends StatelessWidget {
@@ -316,7 +378,7 @@ class _TidePanel extends StatelessWidget {
           if (!has)
             const Text('No modelled sea level for this spot.')
           else ...[
-            for (final t in turningPoints(day.hours))
+            for (final t in turningPoints([for (final h in day.hours) h.data]))
               Fact(
                 t.high ? Icons.north_rounded : Icons.south_rounded,
                 t.high ? 'Modelled high water' : 'Modelled low water',

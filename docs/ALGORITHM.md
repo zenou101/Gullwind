@@ -45,7 +45,7 @@ Each method names essential factors. If wave or tide data is missing (inland, or
 - Estuary: wind, gusts, tide
 - River, lake, freshwater: wind, gusts
 
-Other missing factors are left out of the average and listed in the score breakdown. A marine grid point more than 30 km from the spot is ignored.
+Other missing factors are left out of the average and listed in the score breakdown. Tide, sea temperature and current come only from a marine grid point within 30 km. If that point has no waves, which happens in bays and rivers, the app checks 40 points around the spot, at 8 to 60 km, and uses waves from the nearest one that has them, up to 65 km away. The screen says so when it is more than 15 km. Sheltered water is usually calmer than that, so the score errs on the careful side.
 
 ## Hazards (override suitability)
 

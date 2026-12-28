@@ -1,6 +1,7 @@
 /// Theme, colours and the shared building blocks of every screen.
 library;
 
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
@@ -10,27 +11,26 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../engine/scoring.dart';
 
-/// The sea before sunrise: deep water below, first light above.
-const background = Color(0xFF04121F);
-const tideTeal = Color(0xFF0B4258);
-const card = Color(0xFF0C2538);
-const cardAlt = Color(0xFF133249);
-const textMain = Color(0xFFF5FAFF);
-const textSoft = Color(0xFFBCD0E0);
-const lagoon = Color(0xFF6BEBDD);
-const onLagoon = Color(0xFF032A2C);
-const dawn = Color(0xFFFFA27F);
-const good = Color(0xFF6FF0A8);
-const amber = Color(0xFFFFCD6B);
-const bad = Color(0xFFFF8A8A);
+/// Below the surface: deep water, foam-white type, and a float's coral.
+const background = Color(0xFF0A2236);
+const card = Color(0xFF16304A);
+const cardAlt = Color(0xFF1E3B57);
+const textMain = Color(0xFFF6FBFF);
+const textSoft = Color(0xFFBFD1DF);
+const ink = Color(0xFF08202F);
+const lagoon = Color(0xFF86DEEA);
+const dawn = Color(0xFFFFA184);
+const good = Color(0xFF7BEBA9);
+const amber = Color(0xFFFFCF70);
+const bad = Color(0xFFFF9490);
 
 ThemeData appTheme() {
   const scheme = ColorScheme.dark(
-    primary: lagoon,
-    onPrimary: onLagoon,
+    primary: textMain,
+    onPrimary: ink,
     secondary: lagoon,
-    onSecondary: onLagoon,
-    secondaryContainer: Color(0x336BEBDD),
+    onSecondary: ink,
+    secondaryContainer: Color(0x2EFFFFFF),
     onSecondaryContainer: textMain,
     surface: background,
     onSurface: textMain,
@@ -58,7 +58,7 @@ ThemeData appTheme() {
       builders: {TargetPlatform.android: _SeaTransitions(), TargetPlatform.iOS: _SeaTransitions()},
     ),
     textTheme: const TextTheme(
-      headlineLarge: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -1),
+      headlineLarge: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -1),
       headlineMedium: TextStyle(fontSize: 27, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.4),
       titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.2),
       titleMedium: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
@@ -76,14 +76,14 @@ ThemeData appTheme() {
     navigationBarTheme: const NavigationBarThemeData(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: Color(0x3D6BEBDD),
+      indicatorColor: Color(0x33FFFFFF),
       height: 76,
       labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textMain)),
     ),
     filledButtonTheme: const FilledButtonThemeData(style: button),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: button.copyWith(
-        backgroundColor: const WidgetStatePropertyAll(Color(0x17FFFFFF)),
+        backgroundColor: const WidgetStatePropertyAll(Color(0x24FFFFFF)),
         foregroundColor: const WidgetStatePropertyAll(textMain),
         side: const WidgetStatePropertyAll(BorderSide.none),
       ),
@@ -91,11 +91,19 @@ ThemeData appTheme() {
     textButtonTheme: const TextButtonThemeData(style: button),
     listTileTheme: const ListTileThemeData(minVerticalPadding: 14, iconColor: lagoon),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Color(0xF20C2538),
+      backgroundColor: card,
       showDragHandle: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
     ),
     dialogTheme: const DialogThemeData(backgroundColor: cardAlt),
+    // A clear on and off, unlike two shades of the same colour.
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(textMain),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? const Color(0xFF2E9E63) : const Color(0x33FFFFFF),
+      ),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: const Color(0x1FFFFFFF),
@@ -129,23 +137,13 @@ class SeaBackground extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF16466B), Color(0xFF0B2B45), Color(0xFF071C2E)],
-        stops: [0, 0.4, 1],
-      ),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) => ColoredBox(color: background, child: child);
 }
 
 /// Frosted glass that blurs whatever moves behind it. Use only over changing
 /// content (bars and map controls): blur is costly on older phones.
 class Glass extends StatelessWidget {
-  const Glass({super.key, required this.child, this.radius = 28, this.tint = const Color(0x8A0A2033)});
+  const Glass({super.key, required this.child, this.radius = 28, this.tint = const Color(0xA60C2438)});
   final Widget child;
   final double radius;
   final Color tint;
@@ -188,8 +186,8 @@ class Panel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Material(
-      color: tint?.withValues(alpha: 0.16) ?? const Color(0x17FFFFFF),
-      borderRadius: BorderRadius.circular(26),
+      color: tint?.withValues(alpha: 0.16) ?? const Color(0x14FFFFFF),
+      borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -202,25 +200,106 @@ class Panel extends StatelessWidget {
   );
 }
 
-/// Rating shown as words and colour, never colour alone.
-class RatingBadge extends StatelessWidget {
-  const RatingBadge(this.rating, {super.key, this.score});
+/// The score as a ring, with the number inside.
+class ScoreRing extends StatelessWidget {
+  const ScoreRing(this.score, this.rating, {super.key, this.size = 74});
+  final int score;
   final Rating rating;
-  final int? score;
+  final double size;
 
   @override
-  Widget build(BuildContext context) {
-    final c = ratingColor(rating);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(30)),
-      child: Text(
-        score == null ? rating.label : '${rating.label} $score',
-        style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 17),
+  Widget build(BuildContext context) => Semantics(
+    label: '${rating.label}, score $score out of 100',
+    excludeSemantics: true,
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: _RingPainter(score / 100, ratingColor(rating)),
+          child: Center(
+            child: Text(
+              '$score',
+              style: TextStyle(fontSize: size * 0.36, fontWeight: FontWeight.w800, letterSpacing: -1),
+            ),
+          ),
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.value, this.color);
+  final double value;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(5);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawOval(rect.inflate(4), Paint()..color = const Color(0x59061826));
+    canvas.drawArc(rect, 0, 6.2832, false, paint..color = const Color(0x40FFFFFF));
+    canvas.drawArc(rect, -1.5708, 6.2832 * value, false, paint..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.value != value || old.color != color;
+}
+
+/// A large number with its unit set smaller beside it.
+class BigValue extends StatelessWidget {
+  const BigValue(this.value, this.unit, {super.key, this.size = 34});
+  final String value;
+  final String unit;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      text: value,
+      children: [
+        TextSpan(
+          text: ' $unit',
+          style: TextStyle(fontSize: math.max(17, size * 0.42), fontWeight: FontWeight.w600, letterSpacing: 0),
+        ),
+      ],
+    ),
+    // Already large, so it grows less than the words around it.
+    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.35),
+    style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -1),
+  );
+}
+
+/// An arrow pointing the way wind or swell travels.
+class FlowArrow extends StatelessWidget {
+  const FlowArrow(this.from, {super.key, this.size = 22, this.color = textMain});
+
+  /// Degrees it comes from.
+  final double from;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: (from + 180) * math.pi / 180,
+    child: Icon(Icons.navigation_rounded, size: size, color: color),
+  );
+}
+
+/// Icon and words for a WMO weather code.
+({IconData icon, String words}) skyWords(int? code, {bool night = false}) => switch (code) {
+  null => (icon: Icons.remove_rounded, words: 'no sky forecast'),
+  0 => (icon: night ? Icons.nightlight_round : Icons.wb_sunny_rounded, words: 'clear'),
+  1 || 2 => (icon: night ? Icons.nights_stay_rounded : Icons.wb_cloudy_outlined, words: 'partly cloudy'),
+  3 => (icon: Icons.cloud_rounded, words: 'cloudy'),
+  45 || 48 => (icon: Icons.foggy, words: 'fog'),
+  >= 95 => (icon: Icons.thunderstorm_rounded, words: 'thunderstorms'),
+  _ => (icon: Icons.water_drop_rounded, words: 'rain'),
+};
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key});
@@ -230,6 +309,22 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
     child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleLarge)),
+  );
+}
+
+/// A titled group of rows on one pane, as in phone settings.
+class Group extends StatelessWidget {
+  const Group(this.title, this.rows, {super.key});
+  final String title;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SectionTitle(title),
+      Panel(padding: 6, child: Column(children: rows)),
+    ],
   );
 }
 

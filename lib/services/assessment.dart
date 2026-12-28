@@ -103,6 +103,13 @@ String spokenForecast(Assessment? a) {
     parts.add('Fishing suitability looks ${best.window.rating.label.toLowerCase()} $when.');
     parts.add('The recommended time is between ${shortClock(start)} and ${shortClock(end)}.');
     parts.addAll(best.window.reasons.take(2));
+    final h = best.window.hours[best.window.hours.length ~/ 2].data;
+    if (h.swellHeight != null) {
+      parts.add(
+        'Swell about ${h.swellHeight!.toStringAsFixed(1)} metres'
+        "${h.swellDirection == null ? '' : ' from the ${compassName(h.swellDirection!)}'}.",
+      );
+    }
     for (final c in best.window.cautions.take(2)) {
       parts.add('Caution. $c.');
     }

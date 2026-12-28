@@ -10,6 +10,7 @@ import 'wind.dart';
 enum MapLayer {
   wind('Wind', 'km/h'),
   waves('Waves', 'm'),
+  swell('Swell', 'm'),
   rain('Rain', 'mm'),
   temperature('Temp', '°C');
 
@@ -17,7 +18,7 @@ enum MapLayer {
   final String label;
   final String unit;
 
-  bool get marine => this == waves;
+  bool get marine => this == waves || this == swell;
 }
 
 /// Mercator y for a latitude, so grid rows are evenly spaced on screen.
@@ -120,6 +121,7 @@ Uri gridUri(MapLayer layer, GridBounds bounds) {
   final hourly = switch (layer) {
     MapLayer.wind => 'wind_speed_10m,wind_direction_10m',
     MapLayer.waves => 'wave_height,wave_direction',
+    MapLayer.swell => 'swell_wave_height,swell_wave_direction',
     MapLayer.rain => 'precipitation',
     MapLayer.temperature => 'temperature_2m',
   };
@@ -132,8 +134,9 @@ Uri gridUri(MapLayer layer, GridBounds bounds) {
       'hourly': hourly,
       'timeformat': 'unixtime',
       'forecast_hours': '$gridHours',
-      // Land points stay empty instead of borrowing the nearest sea value.
-      if (layer.marine) 'cell_selection': 'nearest',
+      // Points near the shore take the sea beside them; parseGrid drops those
+      // whose sea is too far off, so the land stays empty.
+      if (layer.marine) 'cell_selection': 'sea',
       if (layer == MapLayer.wind) 'models': windModels.keys.join(','),
     },
   );
@@ -190,18 +193,33 @@ Grid parseGrid(MapLayer layer, GridBounds bounds, String body, {int columns = gr
       ],
     );
   }
+  final asked = gridPoints(bounds, columns: columns, rows: rows);
+  // Roughly half the gap between points, so neighbours never share a cell far away.
+  final reach = math.max(9.0, bounds.width / (columns - 1) * 111 * 0.55);
+  final atSea = [
+    for (final (i, p) in points.indexed)
+      p['latitude'] is num && p['longitude'] is num
+          ? distanceKm(
+                  asked[i].lat,
+                  asked[i].lon,
+                  (p['latitude'] as num).toDouble(),
+                  (p['longitude'] as num).toDouble(),
+                ) <=
+                reach
+          : ((p['elevation'] as num?) ?? 0) <= 10,
+  ];
   final (value, direction) = switch (layer) {
     MapLayer.wind => throw StateError('handled above'),
     MapLayer.waves => ('wave_height', 'wave_direction'),
+    MapLayer.swell => ('swell_wave_height', 'swell_wave_direction'),
     MapLayer.rain => ('precipitation', null),
     MapLayer.temperature => ('temperature_2m', null),
   };
   List<List<double?>> read(String key) => [
     for (var h = 0; h < times.length; h++)
       [
-        for (final p in points)
-          // High ground has no waves, whatever the nearest cell says.
-          layer.marine && ((p['elevation'] as num?) ?? 0) > 10
+        for (final (i, p) in points.indexed)
+          layer.marine && !atSea[i]
               ? null
               : (((p['hourly'] as Map?)?[key] as List?)?.elementAtOrNull(h) as num?)?.toDouble(),
       ],

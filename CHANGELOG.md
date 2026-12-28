@@ -1,3 +1,22 @@
+# Gullwind 3.0.0
+
+- New look throughout. Home opens on a painted sea that follows the real sky, sun, moon, cloud, rain and wave height at your spot. It holds still if animations are turned off on the phone.
+- The best time to go is now the largest thing on the screen, with wind, waves, swell and temperature just below it, then the next 24 hours side by side.
+- Waves and swell were missing at some places, such as Brisbane, Launceston and Port Augusta. They now come from the nearest open water, up to 65 km away, and the app says how far.
+- New sea chart for waves and swell, with modelled high and low water. Slide along it to see any hour.
+- New Swell map, and waves now show right up to the coast.
+- The Forecast tab shows the week at a glance, and each day lists its waves and swell.
+
+Fixes
+
+- A failed sea download no longer wipes the one you had. It is kept, labelled with its age, and tried again a few minutes later.
+- An unexpected answer from the weather service now shows a message instead of nothing.
+- The forecast keeps up with the time while the app stays open.
+- Closing a trip while a photo is being added no longer causes an error.
+- Tapping a popular place now shows that it is opening.
+
+Some sheltered places that had no wave forecast now have one, so their scores can change.
+
 # Gullwind 2.0.0
 
 FishMate is now called Gullwind. It installs over FishMate and keeps your spots, logbook and settings.

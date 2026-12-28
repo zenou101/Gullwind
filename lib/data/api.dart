@@ -8,7 +8,10 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 
 import '../models/models.dart';
+import 'sea.dart';
 import 'wind.dart';
+
+export 'sea.dart' show distanceKm, maxMarineDistanceKm;
 
 class ApiException implements Exception {
   ApiException(this.message);
@@ -40,11 +43,7 @@ const _weatherVars =
     'temperature_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,'
     'wind_gusts_10m,precipitation,precipitation_probability,cloud_cover,pressure_msl,weather_code,cape';
 const _marineVars =
-    'wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,'
-    'swell_wave_period,sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction';
-
-/// A marine grid cell further than this from the spot says nothing about it.
-const maxMarineDistanceKm = 30.0;
+    '$waveVars,sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction';
 
 class OpenMeteoApi {
   OpenMeteoApi({
@@ -99,27 +98,49 @@ class OpenMeteoApi {
       'forecast_days': '8',
     };
     // The forecast is still useful without these two.
-    Future<String?> optional(Uri uri) async {
+    Future<String?> optional(Future<String> request) async {
       try {
-        return await _get(uri);
+        return await request;
       } on ApiException {
         return null;
       }
     }
 
     // Started together; only the main forecast can fail the download.
-    final marine = optional(
-      Uri.https('marine-api.open-meteo.com', '/v1/marine', {...common, 'hourly': _marineVars, 'cell_selection': 'sea'}),
-    );
+    final marine = optional(_marine(common, lat, lon));
     final wind = optional(
-      Uri.https('api.open-meteo.com', '/v1/forecast', {
-        ...common,
-        'hourly': windVars,
-        'models': windModels.keys.join(','),
-      }),
+      _get(
+        Uri.https('api.open-meteo.com', '/v1/forecast', {
+          ...common,
+          'hourly': windVars,
+          'models': windModels.keys.join(','),
+        }),
+      ),
     );
     final weather = await _get(Uri.https('api.open-meteo.com', '/v1/forecast', {...common, 'hourly': _weatherVars}));
     return RawForecast(weather, await marine, await wind);
+  }
+
+  /// The sea at the spot, with waves borrowed from the nearest water that has
+  /// them. Fails rather than return an answer that was only half looked up.
+  Future<String> _marine(Map<String, String> common, double lat, double lon) async {
+    Uri sea(Map<String, String> query) =>
+        Uri.https('marine-api.open-meteo.com', '/v1/marine', {...common, 'cell_selection': 'sea', ...query});
+    final here = await _get(sea({'hourly': _marineVars}));
+    if (hasWaves(here)) return here;
+    final points = seaSearchPoints(double.parse(common['latitude']!), double.parse(common['longitude']!));
+    final around = await _get(
+      sea({
+        'latitude': points.map((p) => p.lat.toStringAsFixed(3)).join(','),
+        'longitude': points.map((p) => p.lon.toStringAsFixed(3)).join(','),
+        'hourly': waveVars,
+      }),
+    );
+    try {
+      return addNearestWaves(here, around, lat, lon);
+    } on Object {
+      throw ApiException('The weather service sent an unreadable answer.');
+    }
   }
 
   Future<List<Place>> search(String query) async {
@@ -146,14 +167,6 @@ class OpenMeteoApi {
   }
 }
 
-double distanceKm(double lat1, double lon1, double lat2, double lon2) {
-  const r = 6371.0, d = math.pi / 180;
-  final a =
-      math.pow(math.sin((lat2 - lat1) * d / 2), 2) +
-      math.cos(lat1 * d) * math.cos(lat2 * d) * math.pow(math.sin((lon2 - lon1) * d / 2), 2);
-  return 2 * r * math.asin(math.min(1, math.sqrt(a)));
-}
-
 /// Parses cached or fresh responses. Missing variables and nulls stay null.
 Forecast parseForecast(RawForecast raw, DateTime fetchedAt, double lat, double lon) {
   final Map<String, dynamic> weather;
@@ -168,25 +181,36 @@ Forecast parseForecast(RawForecast raw, DateTime fetchedAt, double lat, double l
     throw ApiException('The weather service sent no hourly forecast.');
   }
 
-  var marineAvailable = false;
   final marineByTime = <int, int>{};
   Map<String, dynamic>? marine;
+  // The nearest cell can serve waves from further off than tide or temperature.
+  var near = false;
+  double? waveKm;
+  DateTime? keptFrom;
   if (raw.marine != null) {
     try {
       final m = jsonDecode(raw.marine!) as Map<String, dynamic>;
-      final mLat = (m['latitude'] as num?)?.toDouble(), mLon = (m['longitude'] as num?)?.toDouble();
-      final near = mLat == null || mLon == null || distanceKm(lat, lon, mLat, mLon) <= maxMarineDistanceKm;
-      marine = near ? m['hourly'] as Map<String, dynamic>? : null;
-      final mt = (marine?['time'] as List?)?.cast<num>();
-      if (mt != null) {
-        for (var i = 0; i < mt.length; i++) {
-          marineByTime[mt[i].toInt()] = i;
-        }
+      double? km(String latKey, String lonKey) {
+        final y = (m[latKey] as num?)?.toDouble(), x = (m[lonKey] as num?)?.toDouble();
+        return y == null || x == null ? null : distanceKm(lat, lon, y, x);
+      }
+
+      final cellKm = km('latitude', 'longitude') ?? 0;
+      near = cellKm <= maxMarineDistanceKm;
+      waveKm = km('wave_latitude', 'wave_longitude') ?? cellKm;
+      final kept = (m['kept_from'] as num?)?.toInt();
+      if (kept != null) keptFrom = DateTime.fromMillisecondsSinceEpoch(kept, isUtc: true);
+      marine = m['hourly'] as Map<String, dynamic>?;
+      for (final (i, t) in ((marine?['time'] as List?) ?? const []).cast<num>().indexed) {
+        marineByTime[t.toInt()] = i;
       }
     } on FormatException {
       marine = null;
     }
   }
+  final waves = waveKm != null && waveKm <= maxWaveDistanceKm ? marine : null;
+  final water = near ? marine : null;
+  var marineAvailable = false;
 
   Map<String, dynamic>? wind;
   final windByTime = <int, int>{};
@@ -211,7 +235,7 @@ Forecast parseForecast(RawForecast raw, DateTime fetchedAt, double lat, double l
   for (var i = 0; i < times.length; i++) {
     final t = times[i].toInt();
     final m = marineByTime[t];
-    final wave = at(marine, 'wave_height', m);
+    final wave = at(waves, 'wave_height', m);
     if (wave != null) marineAvailable = true;
     // The provider reports precipitation as the total of the preceding hour and
     // gusts as the maximum of the preceding hour, so the value stamped at the
@@ -261,15 +285,15 @@ Forecast parseForecast(RawForecast raw, DateTime fetchedAt, double lat, double l
         weatherCode: at(hourly, 'weather_code', i)?.toInt(),
         cape: at(hourly, 'cape', i),
         waveHeight: wave,
-        waveDirection: at(marine, 'wave_direction', m),
-        wavePeriod: at(marine, 'wave_period', m),
-        swellHeight: at(marine, 'swell_wave_height', m),
-        swellDirection: at(marine, 'swell_wave_direction', m),
-        swellPeriod: at(marine, 'swell_wave_period', m),
-        seaTemp: at(marine, 'sea_surface_temperature', m),
-        seaLevel: at(marine, 'sea_level_height_msl', m),
-        currentSpeed: at(marine, 'ocean_current_velocity', m),
-        currentDirection: at(marine, 'ocean_current_direction', m),
+        waveDirection: at(waves, 'wave_direction', m),
+        wavePeriod: at(waves, 'wave_period', m),
+        swellHeight: at(waves, 'swell_wave_height', m),
+        swellDirection: at(waves, 'swell_wave_direction', m),
+        swellPeriod: at(waves, 'swell_wave_period', m),
+        seaTemp: at(water, 'sea_surface_temperature', m),
+        seaLevel: at(water, 'sea_level_height_msl', m),
+        currentSpeed: at(water, 'ocean_current_velocity', m),
+        currentDirection: at(water, 'ocean_current_direction', m),
       ),
     );
   }
@@ -278,5 +302,8 @@ Forecast parseForecast(RawForecast raw, DateTime fetchedAt, double lat, double l
     timezone: weather['timezone'] as String? ?? 'Australia/Sydney',
     fetchedAt: fetchedAt,
     marineAvailable: marineAvailable,
+    waveDistanceKm: marineAvailable ? waveKm : null,
+    seaKeptFrom: keptFrom,
+    seaIncomplete: raw.marine == null || keptFrom != null,
   );
 }

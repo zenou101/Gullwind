@@ -5,8 +5,8 @@
 | Weather | `api.open-meteo.com/v1/forecast` ([docs](https://open-meteo.com/en/docs)) | 8 days plus 1 past day, hourly |
 | Wind | the same weather address with four models | ECMWF, ICON, UK Met Office, GFS; see [WIND.md](WIND.md) |
 | Measured wind | `aviationweather.gov/api/data/metar` ([docs](https://aviationweather.gov/data/api/)) | Nearest airport report, no key |
-| Marine | `marine-api.open-meteo.com/v1/marine` ([docs](https://open-meteo.com/en/docs/marine-weather-api)) | Waves, swell, sea temperature, modelled sea level and currents |
-| Map values | the same weather and marine addresses, 63 points at once | Wind, waves, rain, temperature; 3 days |
+| Marine | `marine-api.open-meteo.com/v1/marine` ([docs](https://open-meteo.com/en/docs/marine-weather-api)) | Waves, swell, sea temperature, modelled sea level and currents. A second request for 40 nearby points when the spot itself has no waves |
+| Map values | the same weather and marine addresses, 63 points at once | Wind, waves, swell, rain, temperature; 3 days |
 | Map pictures | `tile.openstreetmap.org` ([usage policy](https://operations.osmfoundation.org/policies/tiles/)) | © OpenStreetMap contributors |
 | Place search | `geocoding-api.open-meteo.com/v1/search` | Australia only; GeoNames data |
 | Sun and moon | Calculated on the phone | Meeus low-precision formulas, as published by SunCalc (BSD-2-Clause) |

@@ -46,7 +46,7 @@ double sunAltitude(DateTime t, double lat, double lon) {
   return _altitude(d, lat, lon, s.ra, s.dec) / _rad;
 }
 
-double _moonAltitude(DateTime t, double lat, double lon) {
+double moonAltitude(DateTime t, double lat, double lon) {
   final d = _days(t);
   final m = _moon(d);
   return _altitude(d, lat, lon, m.ra, m.dec) / _rad;
@@ -78,7 +78,7 @@ double _moonAltitude(DateTime t, double lat, double lon) {
     _crossings(localMidnight, -0.833, (t) => sunAltitude(t, lat, lon));
 
 ({DateTime? rise, DateTime? set}) moonTimes(DateTime localMidnight, double lat, double lon) =>
-    _crossings(localMidnight, 0.133, (t) => _moonAltitude(t, lat, lon));
+    _crossings(localMidnight, 0.133, (t) => moonAltitude(t, lat, lon));
 
 class MoonInfo {
   const MoonInfo(this.illumination, this.phase);
@@ -126,10 +126,10 @@ MoonInfo moonInfo(DateTime t) {
 List<({DateTime time, bool major})> solunarPeriods(DateTime localMidnight, double lat, double lon) {
   final out = <({DateTime time, bool major})>[];
   const step = Duration(minutes: 10);
-  var prev = _moonAltitude(localMidnight.subtract(step), lat, lon);
-  var cur = _moonAltitude(localMidnight, lat, lon);
+  var prev = moonAltitude(localMidnight.subtract(step), lat, lon);
+  var cur = moonAltitude(localMidnight, lat, lon);
   for (var i = 1; i <= 144; i++) {
-    final next = _moonAltitude(localMidnight.add(step * i), lat, lon);
+    final next = moonAltitude(localMidnight.add(step * i), lat, lon);
     if ((cur > prev && cur >= next) || (cur < prev && cur <= next)) {
       out.add((time: localMidnight.add(step * (i - 1)), major: true));
     }

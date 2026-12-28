@@ -122,8 +122,27 @@ def popular_place():
     sh("input swipe 500 1500 500 700 600")
     time.sleep(1)
     shot("03b-wind")
+    find(r"^Swell from the", scroll=True)
+    shot("03c-sea")
     find("Weather data by Open-Meteo", scroll=True)
     shot("04-home-bottom")
+
+
+def sheltered_spot():
+    # The model has no waves in Brisbane's own sea cell, so they must come
+    # from the nearest water that has them.
+    restart()
+    tap(r"Fremantle.*tap to change", wait=30)
+    tap("Search for a place")
+    find(r"^Search$", wait=15)
+    time.sleep(2)
+    sh("input text Brisbane")
+    sh("input keyevent 66")
+    tap(r"^Brisbane.*Queensland", wait=30)
+    find("Brisbane.*tap to change", wait=30)
+    shot("21-brisbane")
+    find("nearest open water", scroll=True, wait=30)
+    shot("22-brisbane-sea")
 
 
 def voice():
@@ -157,6 +176,8 @@ def weather_map():
     sh("settings put global animator_duration_scale 1")
     try:
         restart()
+        find("tap to change", wait=40)
+        shot("23-home-moving")
         tap(r"Map.*Tab 3 of 5")
         find(r"\d:00", wait=60)  # the time bar shows an hour once data arrives
         time.sleep(10)  # let the map tiles finish
@@ -181,6 +202,11 @@ def weather_map():
     find(r"\d:00", wait=90)
     time.sleep(3)
     shot("15-map-waves")
+    tap(r"^Swell")
+    time.sleep(3)
+    find(r"\d:00", wait=90)
+    time.sleep(3)
+    shot("20-map-swell")
     if any("could not be updated" in n[0] for n in nodes()):
         raise AssertionError("map data failed to load")
 
@@ -204,7 +230,7 @@ def logbook():
     tap("Record a fishing trip")
     find("How many fish|New trip")
     tap("Save trip", scroll=True)
-    find("1 trips, 0 with fish", wait=20)
+    find("1 trip, 0 with fish", wait=20)
     shot("10-logbook")
 
 
@@ -233,7 +259,7 @@ def persistence_and_upgrade():
     find("Mandurah.*tap to change", wait=40)
     shot("17-after-update")
     tap(r"Logbook.*Tab 5 of 5")
-    find("1 trips", wait=15)
+    find("1 trip", wait=15)
 
 
 def offline():
@@ -304,7 +330,7 @@ sh("settings put secure immersive_mode_confirmations confirmed")
 sh("settings put global hide_error_dialogs 1")
 time.sleep(45)
 adb("logcat", "-c", check=False)
-for fn in (install, gps_denied, popular_place, voice, forecast_and_day, weather_map, search, logbook, notifications,
+for fn in (install, gps_denied, popular_place, sheltered_spot, voice, forecast_and_day, weather_map, search, logbook, notifications,
            update_check, persistence_and_upgrade, offline, large_text, gps_granted):
     step(fn.__name__, fn)
 

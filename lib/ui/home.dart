@@ -15,8 +15,12 @@ import '../models/models.dart';
 import '../services/app_state.dart';
 import '../services/assessment.dart';
 import '../services/format.dart';
+import '../services/settings.dart';
 import 'common.dart';
 import 'day_detail.dart';
+import 'scene.dart';
+import 'sea_panel.dart';
+import 'settings_screen.dart' show SettingsButton;
 import 'spots.dart';
 import 'wind_panel.dart';
 
@@ -32,52 +36,67 @@ class HomeScreen extends StatelessWidget {
     final spot = state.spot;
     if (spot == null) return Welcome(state: state);
     final a = state.assessment;
+    final now = state.now();
     return RefreshIndicator(
       onRefresh: state.refresh,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
         children: [
-          _SpotSelector(state: state),
-          if (state.error != null)
-            Notice(
-              a == null
-                  ? '${state.error} No forecast has been saved for this spot yet.'
-                  : '${state.error} Showing the saved forecast.',
-              icon: Icons.cloud_off_rounded,
+          SeaScene(
+            look: SeaLook.at(now, spot.latitude, spot.longitude, a?.current?.data),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 6, 12, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _SpotSelector(state: state),
+                  const SizedBox(height: 26),
+                  if (a != null) _Verdict(state: state, a: a) else const SizedBox(height: 60),
+                ],
+              ),
             ),
-          if (a == null)
-            state.loading
-                ? const Padding(
-                    padding: EdgeInsets.all(48),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                : Panel(
-                    child: Column(
-                      children: [
-                        const Text('Forecast unavailable'),
-                        const SizedBox(height: 12),
-                        FilledButton.icon(
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                if (state.error != null)
+                  Notice(
+                    a == null
+                        ? '${state.error} No forecast has been saved for this spot yet.'
+                        : '${state.error} Showing the saved forecast.',
+                    icon: Icons.cloud_off_rounded,
+                  ),
+                if (a == null)
+                  state.loading
+                      ? const Padding(
+                          padding: EdgeInsets.all(40),
+                          child: Column(
+                            children: [CircularProgressIndicator(), SizedBox(height: 16), Text('Getting the forecast')],
+                          ),
+                        )
+                      : FilledButton.icon(
                           onPressed: state.refresh,
                           icon: const Icon(Icons.refresh_rounded),
                           label: const Text('Try again'),
-                        ),
-                      ],
-                    ),
-                  )
-          else
-            ..._forecast(context, a),
+                        )
+                else
+                  ..._forecast(context, a),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
   List<Widget> _forecast(BuildContext context, Assessment a) {
-    final text = Theme.of(context).textTheme;
-    final best = a.nextBest;
     final today = a.days.first;
     final hazards = <String>{...today.hazardMessages, ...a.days[1].hazardMessages};
     final hazardous = [today, a.days[1]].any((d) => d.worstHazard == HazardLevel.hazardous);
     final updated = stamp(local(a.forecast.fetchedAt, a.location));
+    final hours = _nextDay(a);
+    final usesSea = methodProfiles[state.spot!.method]!.usesMarine;
 
     return [
       if (a.expired)
@@ -93,16 +112,18 @@ class HomeScreen extends StatelessWidget {
           '${hazardous ? 'Hazardous conditions' : 'Take care'} today or tomorrow: ${hazards.join('. ')}.',
           color: hazardous ? bad : amber,
         ),
-      _BestCard(state: state, a: a, best: best),
-      if (!a.expired) WindPanel(a: a, hours: _nextDay(a), settings: state.settings, observed: state.observed),
-      if (a.current != null) _Conditions(state: state, hour: a.current!.data),
-      if (!a.expired)
+      if (!a.expired) ...[
+        if (a.current != null) _Now(state: state, hour: a.current!.data, usesSea: usesSea),
+        _HourStrip(state: state, a: a),
+        WindPanel(a: a, hours: hours, settings: state.settings, observed: state.observed),
+        if (usesSea) SeaPanel(a: a, hours: hours, onRetry: state.refresh),
         Panel(
           padding: 8,
           child: Column(
             children: [for (final day in a.days.skip(1).take(3)) DayRow(state: state, a: a, day: day)],
           ),
         ),
+      ],
       ListenableBuilder(
         listenable: state.voice.speaking,
         builder: (context, _) {
@@ -129,10 +150,7 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Check official warnings before you leave',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
-            ),
+            Text('Check official warnings before you leave', style: Theme.of(context).textTheme.titleMedium),
             const Text('Gullwind has not checked them for you.', style: TextStyle(color: textSoft)),
             const SizedBox(height: 12),
             Wrap(
@@ -149,7 +167,7 @@ class HomeScreen extends StatelessWidget {
       Text(
         'Updated $updated. Forecasts are computer estimates.',
         textAlign: TextAlign.center,
-        style: text.bodyMedium?.copyWith(color: textSoft, fontSize: 15),
+        style: const TextStyle(color: textSoft, fontSize: 15),
       ),
       TextButton.icon(
         onPressed: state.loading ? null : state.refresh,
@@ -170,13 +188,15 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+/// Place, method and target, written on the sky.
 class _SpotSelector extends StatelessWidget {
   const _SpotSelector({required this.state});
   final AppState state;
 
   static final _chip = OutlinedButton.styleFrom(
+    backgroundColor: const Color(0x3D061826),
     padding: const EdgeInsets.symmetric(horizontal: 18),
-    minimumSize: const Size(64, 50),
+    minimumSize: const Size(64, 48),
     textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
   );
 
@@ -186,139 +206,328 @@ class _SpotSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => chooseSpot(context, state),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(spot.name, style: Theme.of(context).textTheme.headlineLarge),
-                      const SizedBox(height: 2),
-                      Text(
-                        spot.region.isEmpty ? 'Tap to change location' : '${spot.region}, tap to change',
-                        style: const TextStyle(color: textSoft, fontSize: 16),
-                      ),
-                    ],
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => chooseSpot(context, state),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(child: Text(spot.name, style: Theme.of(context).textTheme.headlineMedium)),
+                            const Icon(Icons.expand_more_rounded, size: 30),
+                          ],
+                        ),
+                        Text(
+                          spot.region.isEmpty ? 'Tap to change location' : '${spot.region}, tap to change',
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const Icon(Icons.expand_more_rounded, size: 32),
-              ],
+              ),
             ),
-          ),
+            SettingsButton(state: state),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              OutlinedButton(
-                style: _chip,
-                child: Text(spot.method.label),
-                onPressed: () async {
-                  final m = await pickOne(
-                    context,
-                    'How are you fishing?',
-                    FishingMethod.values,
-                    (m) => m.label,
-                    spot.method,
-                  );
-                  if (m != null) await state.updateSpot(spot.copyWith(method: m));
-                },
-              ),
-              OutlinedButton(
-                style: _chip,
-                child: Text(speciesById(spot.speciesId).name),
-                onPressed: () async {
-                  final s = await pickOne(
-                    context,
-                    'What are you after?',
-                    speciesList,
-                    (s) => s.name,
-                    speciesById(spot.speciesId),
-                  );
-                  if (s != null) await state.updateSpot(spot.copyWith(speciesId: s.id));
-                },
-              ),
-            ],
-          ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            OutlinedButton(
+              style: _chip,
+              child: Text(spot.method.label),
+              onPressed: () async {
+                final m = await pickOne(
+                  context,
+                  'How are you fishing?',
+                  FishingMethod.values,
+                  (m) => m.label,
+                  spot.method,
+                );
+                if (m != null) await state.updateSpot(spot.copyWith(method: m));
+              },
+            ),
+            OutlinedButton(
+              style: _chip,
+              child: Text(speciesById(spot.speciesId).name),
+              onPressed: () async {
+                final s = await pickOne(
+                  context,
+                  'What are you after?',
+                  speciesList,
+                  (s) => s.name,
+                  speciesById(spot.speciesId),
+                );
+                if (s != null) await state.updateSpot(spot.copyWith(speciesId: s.id));
+              },
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _BestCard extends StatelessWidget {
-  const _BestCard({required this.state, required this.a, required this.best});
+/// The answer to "when should I go?", the largest words in the app.
+class _Verdict extends StatelessWidget {
+  const _Verdict({required this.state, required this.a});
   final AppState state;
   final Assessment a;
-  final ({DaySummary day, FishingWindow window})? best;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final b = best;
-    if (a.expired) {
-      return const Panel(child: Text('No recommendation: the saved forecast has expired.'));
-    }
+    if (a.expired) return Text('Saved forecast has expired', style: text.headlineMedium);
+    final b = a.nextBest;
     if (b == null) {
       final today = a.days.first;
       final insufficient = a.days.every((d) => d.score == null);
-      return Panel(
-        onTap: () => openDay(context, state, today.date),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(insufficient ? 'Not enough information' : 'No favourable time this week', style: text.headlineMedium),
-            const SizedBox(height: 10),
-            for (final r in (insufficient ? a.days[1] : today).drawbacks) Text('• $r'),
-          ],
-        ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(insufficient ? 'Not enough information' : 'No favourable time this week', style: text.headlineLarge),
+          const SizedBox(height: 10),
+          for (final r in (insufficient ? a.days[1] : today).drawbacks.take(3)) Text(r),
+        ],
       );
     }
     final w = b.window;
-    final when = dayName(b.day.date, a.today);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => openDay(context, state, b.day.date),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Best time to go', style: TextStyle(fontSize: 18)),
+            Text(dayName(b.day.date, a.today), style: text.headlineLarge),
+            Text(
+              briefRange(w.start, w.end, a.location),
+              semanticsLabel: timeRange(w.start, w.end, a.location),
+              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
+              style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w800, height: 1.08, letterSpacing: -2),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                ScoreRing(w.score, w.rating),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${w.rating.label} conditions', style: text.titleLarge),
+                      const Text('An estimate, not a chance of catching fish', style: TextStyle(fontSize: 16)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (w.weatherOnly)
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text('Weather only: some sea data is missing here.'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// This hour's numbers, just under the surface.
+class _Now extends StatelessWidget {
+  const _Now({required this.state, required this.hour, required this.usesSea});
+  final AppState state;
+  final HourData hour;
+  final bool usesSea;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state.settings, h = hour;
+    String from(double? d) => d == null ? '' : 'from ${compassName(d)}';
+    final tiles = <Widget>[
+      if (h.windSpeed != null)
+        _tile('Wind', s.windNumber(h.windSpeed!), s.windUnit.label, from(h.windDirection), h.windDirection),
+      if (usesSea && h.waveHeight != null)
+        _tile('Waves', h.waveHeight!.toStringAsFixed(1), 'm', from(h.waveDirection), h.waveDirection),
+      if (usesSea && h.swellHeight != null)
+        _tile('Swell', h.swellHeight!.toStringAsFixed(1), 'm', from(h.swellDirection), h.swellDirection),
+      if (h.airTemp != null)
+        _tile(
+          'Air',
+          s.temp(h.airTemp),
+          '',
+          [
+            if (usesSea && h.seaTemp != null) 'water ${s.temp(h.seaTemp)}',
+            if (h.rainProbability != null) '${h.rainProbability!.round()}% rain',
+          ].join(', '),
+          null,
+        ),
+    ];
+    // One column when text is large, so nothing is squeezed.
+    final columns = MediaQuery.textScalerOf(context).scale(16) < 23 ? 2 : 1;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
+      child: LayoutBuilder(
+        builder: (context, box) => Wrap(
+          runSpacing: 18,
+          children: [
+            SizedBox(
+              width: box.maxWidth,
+              child: Text('Right now', style: Theme.of(context).textTheme.titleLarge),
+            ),
+            for (final t in tiles) SizedBox(width: box.maxWidth / columns, child: t),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(String label, String value, String unit, String note, double? direction) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(color: textSoft, fontSize: 16)),
+        BigValue(value, unit, size: 40),
+        Row(
+          children: [
+            if (direction != null) ...[FlowArrow(direction, size: 20, color: lagoon), const SizedBox(width: 6)],
+            Flexible(child: Text(note, style: const TextStyle(fontSize: 16))),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// The next 24 hours side by side, best time marked.
+class _HourStrip extends StatelessWidget {
+  const _HourStrip({required this.state, required this.a});
+  final AppState state;
+  final Assessment a;
+
+  @override
+  Widget build(BuildContext context) {
+    final hours = [
+      if (a.current != null) a.current!,
+      for (final d in a.days.take(2))
+        for (final h in d.hours)
+          if (h.time != a.current?.time) h,
+    ].take(24).toList();
+    if (hours.isEmpty) return const SizedBox.shrink();
+    final s = state.settings, best = a.nextBest?.window;
+    final sea = hours.any((h) => h.data.waveHeight != null) && methodProfiles[state.spot!.method]!.usesMarine;
     return Panel(
-      onTap: () => openDay(context, state, b.day.date),
+      padding: 0,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Best time to go', style: TextStyle(color: textSoft)),
-          const SizedBox(height: 4),
-          Text(when, style: text.headlineMedium),
-          Text(timeRange(w.start, w.end, a.location), style: text.headlineLarge),
-          const SizedBox(height: 12),
-          RatingBadge(w.rating, score: w.score),
-          if (w.weatherOnly)
-            const Padding(
-              padding: EdgeInsets.only(top: 10),
-              child: Text('Weather only: there is no wave or tide data here.', style: TextStyle(color: textSoft)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            child: Text('Next 24 hours', style: Theme.of(context).textTheme.titleLarge),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              'Wind in ${s.windUnit.label}${sea ? ', waves in metres' : ''}',
+              style: const TextStyle(color: textSoft, fontSize: 16),
             ),
-          const SizedBox(height: 12),
-          for (final r in w.reasons.take(3)) Text(r),
-          for (final c in w.cautions)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
+          ),
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.5,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.warning_amber_rounded, color: amber, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(c)),
+                  for (final h in hours)
+                    _HourColumn(
+                      hour: h,
+                      a: a,
+                      settings: s,
+                      sea: sea,
+                      best: best != null && !h.time.isBefore(best.start) && h.time.isBefore(best.end),
+                    ),
                 ],
               ),
             ),
-          const SizedBox(height: 10),
-          const Text(
-            'An estimate of good conditions, not a chance of catching fish.',
-            style: TextStyle(color: textSoft, fontSize: 15),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HourColumn extends StatelessWidget {
+  const _HourColumn({
+    required this.hour,
+    required this.a,
+    required this.settings,
+    required this.sea,
+    required this.best,
+  });
+  final HourScore hour;
+  final Assessment a;
+  final Settings settings;
+  final bool sea, best;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = hour.data, now = !hour.time.isAfter(a.now);
+    final time = shortClock(local(hour.time, a.location));
+    final sky = skyWords(d.weatherCode, night: sunAltitude(hour.time, a.spot.latitude, a.spot.longitude) < -1);
+    final color = hour.hazardLevel == HazardLevel.hazardous ? bad : ratingColor(hour.rating);
+    return Semantics(
+      label:
+          '${now ? 'Now' : time}, ${sky.words}, ${settings.temp(d.airTemp)}, wind ${settings.wind(d.windSpeed)}'
+          '${sea && d.waveHeight != null ? ', waves ${d.waveHeight!.toStringAsFixed(1)} metres' : ''}'
+          ', ${hour.hazardLevel == HazardLevel.hazardous ? 'hazardous' : hour.rating.label}',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: best ? dawn.withValues(alpha: 0.2) : null,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          children: [
+            Text(now ? 'Now' : time, style: TextStyle(fontSize: 16, color: best ? dawn : textSoft)),
+            const SizedBox(height: 8),
+            Icon(sky.icon, size: 26, color: sky.icon == Icons.wb_sunny_rounded ? amber : textMain),
+            const SizedBox(height: 4),
+            Text(d.airTemp == null ? '–' : settings.temp(d.airTemp).replaceAll(RegExp('[CF]'), '')),
+            const SizedBox(height: 10),
+            if (d.windDirection != null) FlowArrow(d.windDirection!, size: 20, color: lagoon),
+            Text(
+              d.windSpeed == null ? '–' : settings.windNumber(d.windSpeed!),
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+            ),
+            if (sea) ...[
+              const SizedBox(height: 8),
+              const Icon(Icons.waves_rounded, size: 20, color: lagoon),
+              Text(d.waveHeight?.toStringAsFixed(1) ?? '–', style: const TextStyle(fontWeight: FontWeight.w700)),
+            ],
+            const SizedBox(height: 10),
+            Container(
+              width: 34,
+              height: 7,
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -389,13 +598,13 @@ class _CurvePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x556BEBDD), Color(0x056BEBDD)],
+          colors: [Color(0x5586DEEA), Color(0x0586DEEA)],
         ).createShader(rect),
     );
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
-      ..color = const Color(0x886BEBDD);
+      ..color = const Color(0x8886DEEA);
     canvas.drawPath(line, stroke);
     // Redraw the chosen hours brighter.
     var first = hours.indexWhere((h) => !h.time.isBefore(window.start));
@@ -404,7 +613,7 @@ class _CurvePainter extends CustomPainter {
     final left = point(first).dx, right = point(math.min(hours.length - 1, last + 1)).dx;
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(left, 0, right, size.height));
-    canvas.drawPath(water, Paint()..color = const Color(0x40FFA27F));
+    canvas.drawPath(water, Paint()..color = const Color(0x40FFA184));
     canvas.drawPath(
       line,
       stroke
@@ -416,51 +625,6 @@ class _CurvePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CurvePainter old) => old.hours != hours || old.window != window;
-}
-
-/// The other numbers for this hour, two to a row.
-class _Conditions extends StatelessWidget {
-  const _Conditions({required this.state, required this.hour});
-  final AppState state;
-  final HourData hour;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = state.settings;
-    final marine = methodProfiles[state.spot!.method]!.usesMarine;
-    final moon = moonInfo(hour.time);
-    final tiles = <(String, String)>[
-      if (hour.airTemp != null) ('Air', s.temp(hour.airTemp)),
-      if (marine && hour.seaTemp != null) ('Water', s.temp(hour.seaTemp)),
-      if (marine && hour.waveHeight != null) ('Waves', '${hour.waveHeight!.toStringAsFixed(1)} m'),
-      if (hour.rainProbability != null) ('Rain', '${hour.rainProbability!.round()}% chance'),
-      ('Moon', '${(moon.illumination * 100).round()}% lit'),
-    ];
-    // One column when text is large, so nothing is squeezed.
-    final wide = MediaQuery.textScalerOf(context).scale(16) < 23;
-    return Panel(
-      child: LayoutBuilder(
-        builder: (context, box) => Wrap(
-          runSpacing: 14,
-          children: [
-            for (final (label, value) in tiles)
-              SizedBox(
-                width: wide ? box.maxWidth / 2 : box.maxWidth,
-                child: MergeSemantics(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: const TextStyle(color: textSoft, fontSize: 16)),
-                      Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// One day: name, best time, rating, and its wind from morning to night.
@@ -478,6 +642,16 @@ class DayRow extends StatelessWidget {
       for (final h in day.hours)
         if (h.data.windSpeed != null) h.data.windSpeed!,
     ];
+    double? highest(double? Function(HourData) of) {
+      final v = day.hours.map((h) => of(h.data)).whereType<double>();
+      return v.isEmpty ? null : v.reduce(math.max);
+    }
+
+    final wave = highest((h) => h.waveHeight), swell = highest((h) => h.swellHeight);
+    final sea = !methodProfiles[state.spot!.method]!.usesMarine
+        ? ''
+        : '${wave == null ? '' : ', waves to ${wave.toStringAsFixed(1)} m'}'
+              '${swell == null ? '' : ', swell to ${swell.toStringAsFixed(1)} m'}';
     return InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: () => openDay(context, state, day.date),
@@ -486,28 +660,35 @@ class DayRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 6,
+            Row(
               children: [
-                Text(dayName(day.date, a.today), style: Theme.of(context).textTheme.titleMedium),
-                if (!a.expired) RatingBadge(day.rating, score: day.score),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(dayName(day.date, a.today), style: Theme.of(context).textTheme.titleMedium),
+                      if (a.expired)
+                        const Text('Forecast expired', style: TextStyle(color: bad))
+                      else ...[
+                        Text(
+                          day.rating.label,
+                          style: TextStyle(color: ratingColor(day.rating), fontWeight: FontWeight.w700),
+                        ),
+                        Text(w == null ? 'No favourable time' : 'Best ${briefRange(w.start, w.end, a.location)}'),
+                      ],
+                    ],
+                  ),
+                ),
+                if (day.score != null && !a.expired) ScoreRing(day.score!, day.rating, size: 62),
               ],
             ),
-            const SizedBox(height: 4),
-            if (a.expired)
-              const Text('Forecast expired', style: TextStyle(color: bad))
-            else
-              Text(w == null ? 'No favourable time' : 'Best ${timeRange(w.start, w.end, a.location)}'),
             if (winds.isNotEmpty) ...[
               const SizedBox(height: 10),
               WindStrip(hours: [for (final h in day.hours) h.data]),
               const SizedBox(height: 6),
               Text(
                 'Wind ${state.settings.windNumber(winds.reduce(math.min))} to '
-                '${state.settings.wind(winds.reduce(math.max))}',
+                '${state.settings.wind(winds.reduce(math.max))}$sea',
                 style: const TextStyle(color: textSoft, fontSize: 16),
               ),
             ],

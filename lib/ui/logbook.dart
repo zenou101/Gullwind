@@ -47,17 +47,36 @@ class LogbookScreen extends StatelessWidget {
             Panel(
               padding: 16,
               onTap: () => editTrip(context, state, r),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(r.trip.spotName, style: Theme.of(context).textTheme.titleMedium),
-                  Text(stamp(r.trip.start.toLocal()), style: const TextStyle(color: textSoft)),
-                  Text(
-                    r.trip.count == 0
-                        ? 'Nothing caught'
-                        : '${r.trip.count} caught${r.trip.caughtSpecies.isEmpty ? '' : ': ${r.trip.caughtSpecies}'}',
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: r.trip.count == 0 ? const Color(0x1FFFFFFF) : lagoon,
+                    foregroundColor: r.trip.count == 0 ? textSoft : ink,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        '${r.trip.count}',
+                        textScaler: TextScaler.noScaling,
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                      ),
+                    ),
                   ),
-                  const Text('Tap to change or delete', style: TextStyle(color: lagoon, fontSize: 15)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(r.trip.spotName, style: Theme.of(context).textTheme.titleMedium),
+                        Text(stamp(r.trip.start.toLocal()), style: const TextStyle(color: textSoft)),
+                        Text(
+                          r.trip.count == 0
+                              ? 'Nothing caught'
+                              : '${r.trip.count} caught${r.trip.caughtSpecies.isEmpty ? '' : ': ${r.trip.caughtSpecies}'}',
+                        ),
+                        const Text('Tap to change or delete', style: TextStyle(color: lagoon, fontSize: 15)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -76,7 +95,11 @@ class _Patterns extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[Text('${stats.total.trips} trips, ${stats.successful} with fish. ${_rate(stats.total)}.')];
+    final rows = <Widget>[
+      Text(
+        '${stats.total.trips} ${stats.total.trips == 1 ? 'trip' : 'trips'}, ${stats.successful} with fish. ${_rate(stats.total)}.',
+      ),
+    ];
     if (!stats.enough) {
       rows.add(
         Padding(
@@ -113,12 +136,13 @@ class _Patterns extends StatelessWidget {
       String? mean(String key, String label, String unit) {
         final v = stats.successConditions[key];
         if (v == null || v.length < 3) return null;
-        return '$label about ${(v.reduce((a, b) => a + b) / v.length).toStringAsFixed(key == 'wave' ? 1 : 0)} $unit';
+        return '$label about ${(v.reduce((a, b) => a + b) / v.length).toStringAsFixed(key == 'wave' || key == 'swell' ? 1 : 0)} $unit';
       }
 
       final conditions = [
         mean('wind', 'Wind', 'km/h'),
         mean('wave', 'Waves', 'm'),
+        mean('swell', 'Swell', 'm'),
         mean('sea', 'Water', '°C'),
         mean('pressure', 'Pressure', 'hPa'),
       ].whereType<String>();
@@ -198,7 +222,7 @@ class _TripEditorState extends State<TripEditor> {
       final dir = await getApplicationDocumentsDirectory();
       final path = '${dir.path}/trip_${DateTime.now().microsecondsSinceEpoch}.jpg';
       await File(picked.path).copy(path);
-      setState(() => _photos.add(path));
+      if (mounted) setState(() => _photos.add(path));
     } catch (_) {
       if (mounted) showMessage(context, 'The photo could not be added.');
     }

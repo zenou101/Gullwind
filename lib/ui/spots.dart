@@ -8,6 +8,8 @@ import '../data/species.dart';
 import '../models/models.dart';
 import '../services/app_state.dart';
 import 'common.dart';
+import 'scene.dart';
+import 'settings_screen.dart' show SettingsButton;
 
 /// Offered on first run so nothing has to be typed. Coordinates come from the
 /// place search when tapped.
@@ -118,50 +120,98 @@ void openSearch(BuildContext context, AppState state, [VoidCallback? onChosen]) 
   );
 }
 
-class Welcome extends StatelessWidget {
+class Welcome extends StatefulWidget {
   const Welcome({super.key, required this.state});
   final AppState state;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
-    children: [
-      const Center(child: Logo(size: 96)),
-      const SizedBox(height: 16),
-      Text('Where do you fish?', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
-      const SizedBox(height: 20),
-      FilledButton.icon(
-        icon: const Icon(Icons.my_location_rounded),
-        label: const Text('Use my location'),
-        onPressed: () => addCurrentLocation(context, state),
-      ),
-      const SizedBox(height: 10),
-      OutlinedButton.icon(
-        icon: const Icon(Icons.search_rounded),
-        label: const Text('Search for a place'),
-        onPressed: () => openSearch(context, state),
-      ),
-      const SectionTitle('Or tap a popular place'),
-      Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final name in popularPlaces)
-            OutlinedButton(
-              onPressed: () async {
-                try {
-                  final found = await state.api.search(name);
-                  if (found.isNotEmpty) await _selectPlace(state, found.first);
-                } on ApiException catch (e) {
-                  if (context.mounted) showMessage(context, e.message);
-                }
-              },
-              child: Text(name),
+  State<Welcome> createState() => _WelcomeState();
+}
+
+class _WelcomeState extends State<Welcome> {
+  /// The place being opened, so a slow connection does not look like nothing.
+  String? _opening;
+
+  Future<void> _open(String name) async {
+    setState(() => _opening = name);
+    try {
+      final found = await widget.state.api.search(name);
+      if (found.isNotEmpty) {
+        await _selectPlace(widget.state, found.first);
+      } else if (mounted) {
+        showMessage(context, '$name could not be found. Please search for it instead.');
+      }
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    } finally {
+      if (mounted) setState(() => _opening = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    return ListView(
+      padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        SeaScene(
+          // The middle of the country stands in until a spot is chosen.
+          look: SeaLook.at(state.now(), -30, 134),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 6, 12, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Logo(size: 46),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text('Gullwind', style: Theme.of(context).textTheme.titleLarge)),
+                    SettingsButton(state: state),
+                  ],
+                ),
+                const SizedBox(height: 40),
+                Text('Where do you fish?', style: Theme.of(context).textTheme.headlineLarge),
+                const SizedBox(height: 6),
+                const Text('See the best time to go, with wind, waves and swell.'),
+              ],
             ),
-        ],
-      ),
-    ],
-  );
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                icon: const Icon(Icons.my_location_rounded),
+                label: const Text('Use my location'),
+                onPressed: () => addCurrentLocation(context, state),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.search_rounded),
+                label: const Text('Search for a place'),
+                onPressed: () => openSearch(context, state),
+              ),
+              const SectionTitle('Or tap a popular place'),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final name in popularPlaces)
+                    OutlinedButton(
+                      onPressed: _opening == null ? () => _open(name) : null,
+                      child: Text(_opening == name ? 'Opening $name' : name),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class SearchScreen extends StatefulWidget {
@@ -265,9 +315,12 @@ class SpotsScreen extends StatelessWidget {
           ListTile(
             title: Text(s.name, style: Theme.of(context).textTheme.titleMedium),
             subtitle: Text(
-              '${s.method.label} · ${speciesById(s.speciesId).name}'
-              '${s.notify ? ' · alerts on' : ''}',
+              '${s.method.label}, ${speciesById(s.speciesId).name.toLowerCase()}'
+              '${s.notify ? ', alerts on' : ''}',
             ),
+            trailing: s.id == state.spot?.id
+                ? const Icon(Icons.check_circle_rounded, color: lagoon, semanticLabel: 'Shown on Home')
+                : const Icon(Icons.chevron_right_rounded),
             onTap: () {
               state.selectSpot(s);
               onChosen();
