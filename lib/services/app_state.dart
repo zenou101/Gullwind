@@ -27,9 +27,18 @@ Future<({double? lat, double? lon, String? problem})> deviceLocator() async {
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
       return fail('FishMate does not have permission to use your location. You can search for a place instead.');
     }
-    final p = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 20)),
-    );
+    Position p;
+    try {
+      // High accuracy uses GPS, which works on a coast with no Wi-Fi or towers.
+      p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 30)),
+      );
+    } catch (_) {
+      // A fix from the last few minutes is still the right fishing spot.
+      final last = await Geolocator.getLastKnownPosition();
+      if (last == null || DateTime.now().difference(last.timestamp) > const Duration(minutes: 10)) rethrow;
+      p = last;
+    }
     return (lat: p.latitude, lon: p.longitude, problem: null);
   } catch (_) {
     return fail('Your location could not be found. Try again outdoors, or search for a place instead.');
