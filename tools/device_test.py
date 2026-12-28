@@ -147,13 +147,23 @@ def forecast_and_day():
 
 
 def weather_map():
+    # Once with animations on, once with them off (streaks are then still).
+    sh("settings put global animator_duration_scale 1")
+    try:
+        restart()
+        tap(r"Map.*Tab 3 of 5")
+        find(r"\d:00", wait=60)  # the time bar shows an hour once data arrives
+        time.sleep(10)  # let the map tiles finish
+        shot("14-map-wind")
+    finally:
+        sh("settings put global animator_duration_scale 0")
     restart()
     tap(r"Map.*Tab 3 of 5")
-    find(r"\d:00", wait=60)  # the time bar shows an hour once data arrives
-    time.sleep(10)  # let the map tiles finish
-    shot("14-map-wind")
+    find(r"\d:00", wait=60)
     tap(r"^Waves")
-    time.sleep(10)
+    time.sleep(3)
+    find(r"\d:00", wait=90)
+    time.sleep(3)
     shot("15-map-waves")
     if any("could not be updated" in n[0] for n in nodes()):
         raise AssertionError("map data failed to load")

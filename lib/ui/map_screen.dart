@@ -341,7 +341,8 @@ class _MapScreenState extends State<MapScreen> {
       final t = local(grid.times[_hour], zone);
       when = '${dayName(DateTime.utc(t.year, t.month, t.day), local(DateTime.now().toUtc(), zone))} ${clock(t)}';
     }
-    final stops = _scales[_layer]!;
+    // Rain starts invisible, so its key starts at the first visible step.
+    final stops = _scales[_layer]!.sublist(_layer == MapLayer.rain ? 1 : 0);
     return Glass(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
@@ -360,7 +361,10 @@ class _MapScreenState extends State<MapScreen> {
                 Expanded(
                   child: Text(when, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
                 ),
-                if (_loading) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 3)),
+                if (_loading)
+                  const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 3))
+                else
+                  Text(_layer.unit, style: const TextStyle(color: textSoft)),
               ],
             ),
             Slider(
@@ -384,7 +388,6 @@ class _MapScreenState extends State<MapScreen> {
                     s.$1 == s.$1.roundToDouble() ? '${s.$1.round()}' : '${s.$1}',
                     style: const TextStyle(fontSize: 13),
                   ),
-                Text(_layer.unit, style: const TextStyle(fontSize: 13, color: textSoft)),
               ],
             ),
             const Text(
@@ -473,6 +476,9 @@ class _WeatherLayerState extends State<_WeatherLayer> with SingleTickerProviderS
 
   bool get _moves => !widget.still && widget.grid.directions.isNotEmpty;
 
+  /// What the motionless streaks were last drawn for.
+  (Grid, int, Rect)? _drawn;
+
   @override
   void initState() {
     super.initState();
@@ -502,12 +508,17 @@ class _WeatherLayerState extends State<_WeatherLayer> with SingleTickerProviderS
     super.dispose();
   }
 
-  /// Particles live in grid fractions so they stay put while the map moves.
   void _tick(Duration elapsed) {
     // 30 frames a second is smooth enough and easier on the battery.
     if (elapsed - _last < const Duration(milliseconds: 33)) return;
     final seconds = math.min(0.1, (elapsed - _last).inMicroseconds / 1e6);
     _last = elapsed;
+    _advance(seconds);
+    _frame.value++;
+  }
+
+  /// Particles live in grid fractions so they stay put while the map moves.
+  void _advance(double seconds) {
     if (_area.isEmpty) return;
     final visible = Rect.fromLTRB(
       ((0 - _area.left) / _area.width).clamp(0, 1),
@@ -535,7 +546,6 @@ class _WeatherLayerState extends State<_WeatherLayer> with SingleTickerProviderS
       p.trail.add(at + Offset(flow.east * scale * seconds / _area.width, flow.south * scale * seconds / _area.height));
       if (p.trail.length > _length) p.trail.removeAt(0);
     }
-    _frame.value++;
   }
 
   @override
@@ -547,6 +557,16 @@ class _WeatherLayerState extends State<_WeatherLayer> with SingleTickerProviderS
       camera.latLngToScreenOffset(LatLng(b.south, b.east)),
     );
     _screen = camera.nonRotatedSize;
+    final wanted = (widget.grid, widget.hour, _area);
+    if (!_moves && widget.grid.directions.isNotEmpty && _drawn != wanted) {
+      _drawn = wanted;
+      for (final p in _particles) {
+        p.trail.clear();
+      }
+      for (var i = 0; i < _length; i++) {
+        _advance(0.09);
+      }
+    }
     return IgnorePointer(
       child: RepaintBoundary(
         child: CustomPaint(size: Size.infinite, painter: _WeatherPainter(widget.field, _area, _particles, _frame)),
