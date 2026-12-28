@@ -47,7 +47,12 @@ def find(pattern, wait=20, scroll=False):
     end = time.time() + wait
     swipes = 0
     while True:
-        for label, x, y in nodes():
+        seen = nodes()
+        # A slow emulator can raise "isn't responding" over anything.
+        for label, x, y in seen:
+            if label.strip() == "Wait":
+                sh(f"input tap {x} {y}")
+        for label, x, y in seen:
             if re.search(pattern, label, re.I):
                 return x, y
         if scroll and swipes < 8:
@@ -76,18 +81,14 @@ def launch():
 
 def restart():
     sh(f"am force-stop {APP}")
+    for package in ("com.android.permissioncontroller", "com.google.android.permissioncontroller",
+                    "com.android.packageinstaller", "com.google.android.packageinstaller"):
+        sh(f"am force-stop {package}")
     launch()
-
-
-def dismiss_system_dialogs():
-    for label, x, y in nodes():
-        if re.fullmatch(r"(wait|close app)", label.strip(), re.I) and "wait" in label.lower():
-            sh(f"input tap {x} {y}")
 
 
 def step(name, fn):
     try:
-        dismiss_system_dialogs()
         fn()
         results.append((name, "PASS", ""))
     except Exception as e:  # keep going so one failure does not hide the rest
@@ -106,7 +107,7 @@ def install():
 
 def gps_denied():
     tap("Use my location")
-    tap(r"^don.t allow$")
+    tap(r"^(don.t allow|deny)$")
     find("does not have permission", wait=10)
     shot("02-location-refused")
 
@@ -134,7 +135,7 @@ def voice():
 
 def forecast_and_day():
     restart()
-    tap(r"^Forecast")
+    tap(r"Forecast.*Tab 2 of 4")
     find("next 7 days")
     shot("06-forecast")
     tap("Tap for hour by hour", scroll=True)
@@ -146,19 +147,19 @@ def forecast_and_day():
 
 def search():
     restart()
-    tap(r"^Spots")
+    tap(r"Spots.*Tab 3 of 4")
     tap("Search for a place")
     tap("Town, suburb or postcode")
     sh("input text Mandurah")
     sh("input keyevent 66")
     tap(r"^Mandurah.*Western Australia", wait=30)
-    find("Mandurah", wait=30)
+    find("Mandurah.*tap to change", wait=30)
     shot("09-search-result")
 
 
 def logbook():
     restart()
-    tap(r"^Logbook")
+    tap(r"Logbook.*Tab 4 of 4")
     tap("Record a fishing trip")
     find("How many fish|New trip")
     tap("Save trip", scroll=True)
@@ -168,7 +169,7 @@ def logbook():
 
 def notifications():
     restart()
-    tap(r"^Settings")
+    tap(r"^Settings$")
     shot("11-settings")
     tap("Tell me about excellent conditions", scroll=True)
     if int(sh("getprop ro.build.version.sdk").strip()) >= 33:
@@ -179,7 +180,7 @@ def notifications():
 
 def update_check():
     restart()
-    tap(r"^Settings")
+    tap(r"^Settings$")
     tap("Check for updates", scroll=True)
     find("No published release|latest version|Update available|could not be checked|Could not reach", wait=30)
     shot("13-update-check")
@@ -188,8 +189,8 @@ def update_check():
 def persistence_and_upgrade():
     adb("install", "-r", apk)
     launch()
-    find("Mandurah", wait=40)
-    tap(r"^Logbook")
+    find("Mandurah.*tap to change", wait=40)
+    tap(r"Logbook.*Tab 4 of 4")
     find("1 trips", wait=15)
 
 
@@ -199,7 +200,7 @@ def offline():
     try:
         time.sleep(3)
         restart()
-        find("Mandurah", wait=30)
+        find("Mandurah.*tap to change", wait=30)
         tap("Refresh forecast", scroll=True, wait=30)
         time.sleep(12)
         sh("input swipe 500 700 500 1900 200")
@@ -215,7 +216,7 @@ def large_text():
     sh("settings put system font_scale 1.6")
     try:
         restart()
-        find("Mandurah", wait=30)
+        find("Mandurah.*tap to change", wait=30)
         shot("15-large-text")
     finally:
         sh("settings put system font_scale 1.0")
@@ -231,12 +232,16 @@ def gps_granted():
     for _ in range(5):
         adb("emu", "geo", "fix", "115.746", "-32.056", check=False)
         time.sleep(2)
-    find("My location", wait=30)
+    find(r"My location.*tap to change", wait=60)
     shot("16-gps")
 
 
 adb("wait-for-device")
 sh("settings put secure immersive_mode_confirmations confirmed")
+# Let the freshly booted system settle, and keep its own "not responding"
+# dialogs off the screen. Crashes and ANRs are still read from logcat.
+sh("settings put global hide_error_dialogs 1")
+time.sleep(45)
 adb("logcat", "-c", check=False)
 for fn in (install, gps_denied, popular_place, voice, forecast_and_day, search, logbook, notifications,
            update_check, persistence_and_upgrade, offline, large_text, gps_granted):
