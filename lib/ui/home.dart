@@ -182,6 +182,7 @@ class _SpotSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final spot = state.spot!;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Panel(
           padding: 16,

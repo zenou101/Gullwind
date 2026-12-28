@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import xml.etree.ElementTree as ET
 
@@ -149,7 +150,8 @@ def search():
     restart()
     tap(r"Spots.*Tab 3 of 4")
     tap("Search for a place")
-    tap("Town, suburb or postcode")
+    find(r"^Search$", wait=15)
+    time.sleep(2)  # the text box takes focus by itself
     sh("input text Mandurah")
     sh("input keyevent 66")
     tap(r"^Mandurah.*Western Australia", wait=30)
@@ -226,14 +228,33 @@ def gps_granted():
     sh(f"pm clear {APP}", check=True)
     sh(f"pm grant {APP} android.permission.ACCESS_FINE_LOCATION", check=True)
     sh(f"pm grant {APP} android.permission.ACCESS_COARSE_LOCATION", check=True)
-    adb("emu", "geo", "fix", "115.746", "-32.056", check=False)
-    launch()
-    tap("Use my location", wait=40)
-    for _ in range(5):
-        adb("emu", "geo", "fix", "115.746", "-32.056", check=False)
-        time.sleep(2)
-    find(r"My location.*tap to change", wait=60)
-    shot("16-gps")
+    sh("settings put secure location_mode 3")
+    done = threading.Event()
+
+    def feed():  # an emulator only reports a position while one is being sent
+        while not done.is_set():
+            adb("emu", "geo", "fix", "115.746", "-32.056", check=False)
+            time.sleep(1)
+
+    thread = threading.Thread(target=feed)
+    thread.start()
+    try:
+        time.sleep(5)
+        launch()
+        tap("Use my location", wait=40)
+        seen = []
+        end = time.time() + 60
+        while time.time() < end:
+            labels = [n[0] for n in nodes() if n[0]]
+            if any(re.search(r"My location.*tap to change", x) for x in labels):
+                shot("16-gps")
+                return
+            seen += [x for x in labels if re.search("location|permission|Australia", x, re.I) and x not in seen]
+            time.sleep(1)
+        raise AssertionError("no GPS spot; messages seen: " + " / ".join(seen))
+    finally:
+        done.set()
+        thread.join()
 
 
 adb("wait-for-device")
