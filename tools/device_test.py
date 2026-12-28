@@ -1,0 +1,255 @@
+"""Drives the real APK on an emulator or phone over adb.
+
+Usage: python3 tools/device_test.py <apk> <screenshot-dir>
+It clears the app's data, so only run it on a test device.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+APP = "au.fishmate.fishmate"
+apk, shots = sys.argv[1], sys.argv[2]
+os.makedirs(shots, exist_ok=True)
+results = []
+
+
+def adb(*args, check=True, binary=False):
+    p = subprocess.run(["adb", *args], capture_output=True, timeout=180)
+    if check and p.returncode:
+        raise RuntimeError(f"adb {' '.join(args)}: {p.stderr.decode(errors='replace')}")
+    return p.stdout if binary else p.stdout.decode(errors="replace")
+
+
+def sh(cmd, check=False):
+    return adb("shell", cmd, check=check)
+
+
+def nodes():
+    for _ in range(4):
+        sh("rm -f /sdcard/ui.xml")
+        sh("uiautomator dump /sdcard/ui.xml")
+        xml = sh("cat /sdcard/ui.xml")
+        if xml.startswith("<?xml"):
+            out = []
+            for n in ET.fromstring(xml).iter("node"):
+                label = " ".join(x for x in (n.get("text"), n.get("content-desc"), n.get("hint")) if x)
+                x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+                out.append((label.replace("\n", " "), (x1 + x2) // 2, (y1 + y2) // 2))
+            return out
+        time.sleep(1)
+    return []
+
+
+def find(pattern, wait=20, scroll=False):
+    end = time.time() + wait
+    swipes = 0
+    while True:
+        for label, x, y in nodes():
+            if re.search(pattern, label, re.I):
+                return x, y
+        if scroll and swipes < 8:
+            sh("input swipe 500 1600 500 700 300")
+            swipes += 1
+        elif time.time() > end:
+            raise AssertionError(f"not found on screen: {pattern}")
+        time.sleep(1)
+
+
+def tap(pattern, **kw):
+    x, y = find(pattern, **kw)
+    sh(f"input tap {x} {y}")
+    time.sleep(1.5)
+
+
+def shot(name):
+    with open(os.path.join(shots, name + ".png"), "wb") as f:
+        f.write(adb("exec-out", "screencap", "-p", binary=True))
+
+
+def launch():
+    sh(f"am start -W -n {APP}/.MainActivity", check=True)
+    time.sleep(3)
+
+
+def restart():
+    sh(f"am force-stop {APP}")
+    launch()
+
+
+def dismiss_system_dialogs():
+    for label, x, y in nodes():
+        if re.fullmatch(r"(wait|close app)", label.strip(), re.I) and "wait" in label.lower():
+            sh(f"input tap {x} {y}")
+
+
+def step(name, fn):
+    try:
+        dismiss_system_dialogs()
+        fn()
+        results.append((name, "PASS", ""))
+    except Exception as e:  # keep going so one failure does not hide the rest
+        results.append((name, "FAIL", str(e)[:300]))
+        shot("fail-" + re.sub(r"\W+", "-", name))
+    print(results[-1], flush=True)
+
+
+def install():
+    adb("uninstall", APP, check=False)
+    adb("install", apk)
+    launch()
+    find("Where do you fish", wait=60)
+    shot("01-welcome")
+
+
+def gps_denied():
+    tap("Use my location")
+    tap(r"^don.t allow$")
+    find("does not have permission", wait=10)
+    shot("02-location-refused")
+
+
+def popular_place():
+    restart()
+    tap(r"^Fremantle$", wait=40)
+    find("Best time to go|No favourable time|Not enough information", wait=60)
+    shot("03-home")
+    find("Weather data by Open-Meteo", scroll=True)
+    shot("04-home-bottom")
+
+
+def voice():
+    restart()
+    tap("Hear the forecast", scroll=True, wait=30)
+    time.sleep(1)
+    shot("05-voice")
+    labels = " ".join(n[0] for n in nodes())
+    if "could not read the forecast" in labels:
+        raise AssertionError("text-to-speech unavailable on this image (error message shown correctly)")
+    if "Stop speaking" in labels:
+        tap("Stop speaking")
+
+
+def forecast_and_day():
+    restart()
+    tap(r"^Forecast")
+    find("next 7 days")
+    shot("06-forecast")
+    tap("Tap for hour by hour", scroll=True)
+    find("Hour by hour", wait=15)
+    shot("07-day")
+    find("Sun and moon", scroll=True, wait=30)
+    shot("08-day-detail")
+
+
+def search():
+    restart()
+    tap(r"^Spots")
+    tap("Search for a place")
+    tap("Town, suburb or postcode")
+    sh("input text Mandurah")
+    sh("input keyevent 66")
+    tap(r"^Mandurah.*Western Australia", wait=30)
+    find("Mandurah", wait=30)
+    shot("09-search-result")
+
+
+def logbook():
+    restart()
+    tap(r"^Logbook")
+    tap("Record a fishing trip")
+    find("How many fish|New trip")
+    tap("Save trip", scroll=True)
+    find("1 trips, 0 with fish", wait=20)
+    shot("10-logbook")
+
+
+def notifications():
+    restart()
+    tap(r"^Settings")
+    shot("11-settings")
+    tap("Tell me about excellent conditions", scroll=True)
+    if int(sh("getprop ro.build.version.sdk").strip()) >= 33:
+        tap(r"^allow$")
+    find("Alert me when the score", scroll=True, wait=15)
+    shot("12-notifications-on")
+
+
+def update_check():
+    restart()
+    tap(r"^Settings")
+    tap("Check for updates", scroll=True)
+    find("No published release|latest version|Update available|could not be checked|Could not reach", wait=30)
+    shot("13-update-check")
+
+
+def persistence_and_upgrade():
+    adb("install", "-r", apk)
+    launch()
+    find("Mandurah", wait=40)
+    tap(r"^Logbook")
+    find("1 trips", wait=15)
+
+
+def offline():
+    sh("svc wifi disable")
+    sh("svc data disable")
+    try:
+        time.sleep(3)
+        restart()
+        find("Mandurah", wait=30)
+        tap("Refresh forecast", scroll=True, wait=30)
+        time.sleep(12)
+        sh("input swipe 500 700 500 1900 200")
+        sh("input swipe 500 700 500 1900 200")
+        find("No internet|took too long|Showing the saved forecast", scroll=False, wait=30)
+        shot("14-offline")
+    finally:
+        sh("svc wifi enable")
+        sh("svc data enable")
+
+
+def large_text():
+    sh("settings put system font_scale 1.6")
+    try:
+        restart()
+        find("Mandurah", wait=30)
+        shot("15-large-text")
+    finally:
+        sh("settings put system font_scale 1.0")
+
+
+def gps_granted():
+    sh(f"pm clear {APP}", check=True)
+    sh(f"pm grant {APP} android.permission.ACCESS_FINE_LOCATION", check=True)
+    sh(f"pm grant {APP} android.permission.ACCESS_COARSE_LOCATION", check=True)
+    adb("emu", "geo", "fix", "115.746", "-32.056", check=False)
+    launch()
+    tap("Use my location", wait=40)
+    for _ in range(5):
+        adb("emu", "geo", "fix", "115.746", "-32.056", check=False)
+        time.sleep(2)
+    find("My location", wait=30)
+    shot("16-gps")
+
+
+adb("wait-for-device")
+sh("settings put secure immersive_mode_confirmations confirmed")
+adb("logcat", "-c", check=False)
+for fn in (install, gps_denied, popular_place, voice, forecast_and_day, search, logbook, notifications,
+           update_check, persistence_and_upgrade, offline, large_text, gps_granted):
+    step(fn.__name__, fn)
+
+crashes = [l for l in adb("logcat", "-d", check=False).splitlines() if "FATAL EXCEPTION" in l or f"ANR in {APP}" in l]
+results.append(("no crashes in logcat", "FAIL" if crashes else "PASS", " | ".join(crashes[:3])))
+with open(os.path.join(shots, "results.md"), "w") as f:
+    f.write("| Step | Result | Detail |\n|---|---|---|\n")
+    for r in results:
+        f.write("| " + " | ".join(r) + " |\n")
+with open(os.path.join(shots, "logcat.txt"), "w", encoding="utf-8") as f:
+    f.write(adb("logcat", "-d", "-s", "flutter:V", "AndroidRuntime:E", check=False))
+print(open(os.path.join(shots, "results.md")).read())
+# A missing speech engine on an emulator image is reported but does not fail the run.
+sys.exit(1 if any(r[1] == "FAIL" and r[0] != "voice" for r in results) else 0)

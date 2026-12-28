@@ -1,0 +1,11 @@
+# Privacy
+
+FishMate has no accounts, no advertising and no tracking. Your spots, logbook, photos and settings stay on this phone.
+
+To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). Place searches send the words you type to Open-Meteo. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
+
+Opening Windy, the Bureau of Meteorology or a fisheries website hands you to your web browser, and that site's own privacy policy applies. A Windy link contains the spot's coordinates.
+
+Background alerts, if you turn them on, request forecasts for the spots you chose.
+
+Nothing leaves the phone otherwise unless you export your logbook yourself. Android's own backup is turned off for this app.
