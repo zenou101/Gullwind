@@ -159,7 +159,7 @@ class HomeScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Check official warnings before you leave', style: Theme.of(context).textTheme.titleMedium),
-            const Text('Gullwind has not checked them for you.', style: TextStyle(color: textSoft)),
+            const Text('nagi has not checked them for you.', style: TextStyle(color: textSoft)),
             const SizedBox(height: 12),
             Wrap(
               spacing: 10,

@@ -71,13 +71,15 @@ class OpenMeteoApi {
 
   /// GET with up to three attempts and exponential backoff. Client errors other
   /// than 429 are not retried.
-  Future<String> _get(Uri uri, {int attempts = 3}) async {
+  Future<String> _get(Uri uri, {int attempts = 3}) async => utf8.decode(await bytes(uri, attempts: attempts));
+
+  Future<List<int>> bytes(Uri uri, {int attempts = 3}) async {
     Object error = 'unknown';
     for (var attempt = 0; attempt < attempts; attempt++) {
       if (attempt > 0) await _delay(Duration(seconds: 1 << attempt));
       try {
         final r = await _client.get(uri).timeout(timeout);
-        if (r.statusCode == 200) return utf8.decode(r.bodyBytes);
+        if (r.statusCode == 200) return r.bodyBytes;
         if (r.statusCode == 429) {
           error = 'The weather service is busy. Please try again in a few minutes.';
         } else if (r.statusCode >= 500) {

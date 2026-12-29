@@ -22,7 +22,7 @@ class ForecastScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Text(
-            state.spot == null ? 'Choose a location on the Home screen first.' : state.error ?? 'Loading the forecast…',
+            state.spot == null ? 'Choose a place on the map first.' : state.error ?? 'Loading the forecast…',
             textAlign: TextAlign.center,
           ),
         ),

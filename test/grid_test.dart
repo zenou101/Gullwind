@@ -67,8 +67,8 @@ void main() {
   });
 
   test('asks for marine data only for waves', () {
-    expect(gridUri(MapLayer.waves, bounds).host, 'marine-api.open-meteo.com');
-    final wind = gridUri(MapLayer.wind, bounds);
+    expect(gridUri(GridSource.sea, bounds).host, 'marine-api.open-meteo.com');
+    final wind = gridUri(GridSource.wind, bounds);
     expect(wind.host, 'api.open-meteo.com');
     expect(wind.queryParameters['latitude']!.split(','), hasLength(gridColumns * gridRows));
   });

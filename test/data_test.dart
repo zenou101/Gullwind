@@ -348,9 +348,9 @@ void main() {
     });
 
     test('accepts only the expected asset from the expected repository', () async {
-      expect((await latestRelease(github('Gullwind-1.2.0.apk')))!.apkUrl, isNotNull);
+      expect((await latestRelease(github('nagi-1.2.0.apk')))!.apkUrl, isNotNull);
       expect((await latestRelease(github('other.apk')))!.apkUrl, isNull);
-      expect((await latestRelease(github('Gullwind-1.2.0.apk', url: 'https://example.com/x.apk')))!.apkUrl, isNull);
+      expect((await latestRelease(github('nagi-1.2.0.apk', url: 'https://example.com/x.apk')))!.apkUrl, isNull);
     });
 
     test('no release and server errors are distinguished', () async {

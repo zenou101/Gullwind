@@ -10,7 +10,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   tzdata.initializeTimeZones();
   final state = AppState(store: await Store.open(), api: OpenMeteoApi());
-  runApp(GullwindApp(state: state));
+  runApp(NagiApp(state: state));
   await state.start();
   // Re-register the background check after reinstalls and updates.
   if (state.settings.notifications) await state.notifier.schedule(true);

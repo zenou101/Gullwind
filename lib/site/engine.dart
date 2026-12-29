@@ -146,8 +146,9 @@ Map<String, Object?> _assess(String raw, String options) {
     FishingWindow? top;
     for (var i = 0; i + 3 <= d.hours.length; i++) {
       final run = d.hours.sublist(i, i + 3);
-      if (run.any((h) => (h.score ?? 0) < 55 || h.hazardLevel == HazardLevel.hazardous || !(night || h.daylight)))
-        continue;
+      bool wrong(HourScore h) =>
+          (h.score ?? 0) < 55 || h.hazardLevel == HazardLevel.hazardous || !(night || h.daylight);
+      if (run.any(wrong)) continue;
       if (run.last.time.difference(run.first.time) != const Duration(hours: 2)) continue;
       final w = FishingWindow(run);
       if (top == null || w.rank > top.rank) top = w;

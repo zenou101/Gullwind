@@ -8,14 +8,17 @@
 | Measured wind | `aviationweather.gov/api/data/metar` ([docs](https://aviationweather.gov/data/api/)) | Nearest airport report, no key |
 | Marine | `marine-api.open-meteo.com/v1/marine` ([docs](https://open-meteo.com/en/docs/marine-weather-api)) | Waves, swell, sea temperature, modelled sea level and currents. A second wave model (ECMWF WAM) for comparison and swell period. If the spot has no waves, 40 nearby points are tried |
 | Heights between the spot and those points | the elevation address | So that water on the far side of land is not chosen over water the spot faces |
-| Map values | the same weather and marine addresses, 63 points at once | Wind, waves, swell, rain, temperature; 3 days |
-| Map pictures | `tile.openstreetmap.org` ([usage policy](https://operations.osmfoundation.org/policies/tiles/)) | © OpenStreetMap contributors |
+| Map values | Open-Meteo's open data archive ([docs](https://github.com/open-meteo/open-data)), prepared by `tools/weather_maps.py` | Turned into pictures of all Australia by GitHub every three hours and published with the website: wind, gusts, rain, cloud, temperature, pressure, waves, swell, sea temperature, currents; 7 days in 3-hour steps, 0.25 degree grid |
+| Map values, when those are unavailable | the same weather and marine addresses, 63 points at once | Also used for a single model and for air quality |
+| Rain radar | `api.rainviewer.com` | Past two hours only |
+| Map pictures, app | `tile.openstreetmap.org` ([usage policy](https://operations.osmfoundation.org/policies/tiles/)) | © OpenStreetMap contributors |
+| Map, website | `openfreemap.org` | © OpenMapTiles, data from OpenStreetMap |
 | Place search | `geocoding-api.open-meteo.com/v1/search` | Australia only; GeoNames data |
 | Sun and moon | Calculated on the phone | Meeus low-precision formulas, as published by SunCalc (BSD-2-Clause) |
 | Species facts | Fisheries pages listed in `lib/data/species.dart` | Only facts stated on the page |
 | Updates | GitHub Releases API | Public, unauthenticated |
 
-Open-Meteo data is licensed CC BY 4.0. The free service is for non-commercial use (no adverts or subscriptions) and allows under 10,000 calls a day, 5,000 an hour and 600 a minute per address. Each map load counts as at least 63 of those calls, so the map only reloads when you move outside the area it holds. Gullwind caches forecasts, refreshes automatically only when they are over an hour old, and backs off on errors. Marine models include those of Copernicus Marine, ECMWF, NOAA NCEP, DWD and Copernicus C3S.
+Open-Meteo data is licensed CC BY 4.0. The free service is for non-commercial use (no adverts or subscriptions) and allows under 10,000 calls a day, 5,000 an hour and 600 a minute per address. The prepared maps use none of those calls. A fallback map load counts as at least 63 of them. nagi caches forecasts, refreshes automatically only when they are over an hour old, and backs off on errors. Marine models include those of Copernicus Marine, ECMWF, NOAA NCEP, DWD and Copernicus C3S.
 
 ## Waves and their fallbacks
 

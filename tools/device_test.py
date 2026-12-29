@@ -88,6 +88,27 @@ def restart():
     launch()
 
 
+def today():
+    """The app opens on the map; the spot's own page is the second tab."""
+    restart()
+    tap(r"Today.*Tab 2 of 5", wait=40)
+
+
+def layer(name):
+    """Chooses a map layer, from the full list if its button does not fit."""
+    try:
+        tap(f"^{name}", wait=3)
+    except AssertionError:
+        tap("^More$")
+        tap(f"^{name}")
+    time.sleep(3)
+    find(HOUR, wait=90)
+    time.sleep(3)
+
+
+HOUR = r"\d:00 [AP]M"  # the time bar shows an hour once data arrives
+
+
 def step(name, fn):
     try:
         fn()
@@ -114,7 +135,7 @@ def gps_denied():
 
 
 def popular_place():
-    restart()
+    today()
     tap(r"^Fremantle$", wait=40)
     find("Best time to go|No favourable time|Not enough information", wait=60)
     shot("03-home")
@@ -136,7 +157,7 @@ def popular_place():
 def sheltered_spot():
     # The model has no waves in Brisbane's own sea cell, so they must come
     # from the nearest water that has them.
-    restart()
+    today()
     tap(r"Fremantle.*tap to change", wait=30)
     tap("Search for a place")
     find(r"^Search$", wait=15)
@@ -144,6 +165,7 @@ def sheltered_spot():
     sh("input text Brisbane")
     sh("input keyevent 66")
     tap(r"^Brisbane.*Queensland", wait=30)
+    tap(r"Today.*Tab 2 of 5")
     find("Brisbane.*tap to change", wait=30)
     shot("21-brisbane")
     find("nearest open water|for the open sea", scroll=True, wait=30)
@@ -151,7 +173,7 @@ def sheltered_spot():
 
 
 def voice():
-    restart()
+    today()
     tap("Hear the forecast", scroll=True, wait=30)
     time.sleep(1)
     shot("05-voice")
@@ -164,7 +186,7 @@ def voice():
 
 def forecast_and_day():
     restart()
-    tap(r"Forecast.*Tab 2 of 5")
+    tap(r"Week.*Tab 3 of 5")
     find("next 7 days")
     shot("06-forecast")
     tap(r"^Tomorrow")
@@ -182,40 +204,37 @@ def weather_map():
     # Once with animations on, once with them off (streaks are then still).
     sh("settings put global animator_duration_scale 1")
     try:
-        restart()
+        today()
         find("tap to change", wait=40)
         shot("23-home-moving")
-        tap(r"Map.*Tab 3 of 5")
-        find(r"\d:00", wait=60)  # the time bar shows an hour once data arrives
-        time.sleep(10)  # let the map tiles finish
+        tap(r"Map.*Tab 1 of 5")
+        find(HOUR, wait=60)
+        time.sleep(10)  # let the map pictures finish
         shot("14-map-wind")
     finally:
         sh("settings put global animator_duration_scale 0")
     restart()
-    tap(r"Map.*Tab 3 of 5")
-    find(r"\d:00", wait=60)
-    tap(r"^Rain")
-    time.sleep(3)
-    find(r"\d:00", wait=90)
-    time.sleep(2)
-    shot("18-map-rain")
-    tap(r"^Temp")
-    time.sleep(3)
-    find(r"\d:00", wait=90)
-    time.sleep(2)
-    shot("19-map-temp")
-    tap(r"^Waves")
-    time.sleep(3)
-    find(r"\d:00", wait=90)
-    time.sleep(3)
-    shot("15-map-waves")
-    tap(r"^Swell")
-    time.sleep(3)
-    find(r"\d:00", wait=90)
-    time.sleep(3)
-    shot("20-map-swell")
-    if any("could not be updated" in n[0] for n in nodes()):
-        raise AssertionError("map data failed to load")
+    find(HOUR, wait=60)
+    for i, name in enumerate(("Waves", "Swell", "Rain", "Temp", "Sea temp", "Current", "Pressure", "Clouds", "Gusts", "Radar", "Air")):
+        layer(name)
+        shot(f"18-map-{i:02}-{name.lower().replace(' ', '-')}")
+        if any("could not be" in n[0] for n in nodes()):
+            raise AssertionError(f"{name} map failed to load")
+
+
+def map_playback():
+    restart()
+    find(HOUR, wait=60)
+    def shown():
+        return next(n[0] for n in nodes() if re.search(HOUR, n[0], re.I))
+    before = shown()
+    tap("^Play forecast")
+    time.sleep(8)
+    tap("^Pause forecast")
+    after = shown()
+    shot("19-map-played")
+    if before == after:
+        raise AssertionError(f"the map did not move on from {before}")
 
 
 def search():
@@ -227,7 +246,7 @@ def search():
     sh("input text Mandurah")
     sh("input keyevent 66")
     tap(r"^Mandurah.*Western Australia", wait=30)
-    find("Mandurah.*tap to change", wait=30)
+    find("^Mandurah", wait=30)
     shot("09-search-result")
 
 
@@ -263,7 +282,7 @@ def update_check():
 def persistence_and_upgrade():
     adb("install", "-r", apk)
     launch()
-    find("Mandurah.*tap to change", wait=40)
+    find("Mandurah", wait=40)
     shot("17-after-update")
     tap(r"Logbook.*Tab 5 of 5")
     find("1 trip", wait=15)
@@ -274,7 +293,7 @@ def offline():
     sh("svc data disable")
     try:
         time.sleep(3)
-        restart()
+        today()
         find("Mandurah.*tap to change", wait=30)
         tap("Refresh forecast", scroll=True, wait=30)
         time.sleep(12)
@@ -290,7 +309,7 @@ def offline():
 def large_text():
     sh("settings put system font_scale 1.6")
     try:
-        restart()
+        today()
         find("Mandurah.*tap to change", wait=30)
         shot("15-large-text")
     finally:
@@ -303,15 +322,15 @@ def screen_sizes():
         for name, size in (("small", "640x1136"), ("tablet", "1600x2560")):
             sh(f"wm size {size}")
             sh("wm density 320")
-            restart()
+            today()
             find("tap to change", wait=40)
             time.sleep(3)
             shot(f"24-{name}-home")
-            tap(r"Forecast.*Tab 2 of 5")
+            tap(r"Week.*Tab 3 of 5")
             time.sleep(2)
             shot(f"25-{name}-forecast")
-            tap(r"Map.*Tab 3 of 5")
-            find(r"\d:00", wait=60)
+            tap(r"Map.*Tab 1 of 5")
+            find(HOUR, wait=60)
             time.sleep(6)
             shot(f"26-{name}-map")
             tap(r"Spots.*Tab 4 of 5")
@@ -344,7 +363,7 @@ def gps_granted():
         end = time.time() + 60
         while time.time() < end:
             labels = [n[0] for n in nodes() if n[0]]
-            if any(re.search(r"My location.*tap to change", x, re.I) for x in labels):
+            if any(re.search(r"My location", x, re.I) for x in labels):
                 shot("16-gps")
                 return
             seen += [x for x in labels if re.search("location|permission|Australia", x, re.I) and x not in seen]
@@ -362,7 +381,7 @@ sh("settings put secure immersive_mode_confirmations confirmed")
 sh("settings put global hide_error_dialogs 1")
 time.sleep(45)
 adb("logcat", "-c", check=False)
-for fn in (install, gps_denied, popular_place, sheltered_spot, voice, forecast_and_day, weather_map, search, logbook, notifications,
+for fn in (install, gps_denied, popular_place, sheltered_spot, voice, forecast_and_day, weather_map, map_playback, search, logbook, notifications,
            update_check, persistence_and_upgrade, offline, large_text, screen_sizes, gps_granted):
     step(fn.__name__, fn)
 

@@ -1,22 +1,26 @@
-# Gullwind
+# nagi.
 
-Formerly FishMate.
+**Know when to cast.** Formerly Gullwind and FishMate.
 
-An Android app that shows Australian recreational fishers the best upcoming time to go fishing, in large plain text, with the reasons and any weather hazard.
+A weather map for Australian recreational fishers that also says when to go, with the reasons and any weather hazard.
 
+**Open it now: [zenou101.github.io/Gullwind](https://zenou101.github.io/Gullwind/)** (any phone, tablet or computer, nothing to install). There is also an Android app.
+
+- Moving maps of wind, gusts, rain, radar, waves, swell, currents, sea temperature, cloud, pressure and air temperature
+- Hour-by-hour tables, charts, a comparison of forecast models, air quality, UV and upper-air winds for any place
 - Seven-day forecast from [Open-Meteo](https://open-meteo.com/) (weather and marine), no account or API key
 - Wind blended from four weather models, with the wind at sea for coastal spots, checked against measurements ([how, and how accurate](docs/WIND.md))
-- Transparent scoring worked out on the phone, with separate profiles for ten fishing methods
+- Transparent scoring worked out on your device, with separate profiles for ten fishing methods
 - Weather hazards judged separately and overriding good scores
-- Saved spots, logbook, optional alerts, spoken forecast, offline cache
-- No adverts, subscriptions, tracking or server
+- Saved spots and an offline copy; the Android app adds a logbook, alerts, a spoken forecast and measured airport wind
+- No adverts, subscriptions, tracking or accounts
 
-**Gullwind estimates fishing suitability. It is not a chance of catching fish, and it never says that conditions are safe.** Check official Bureau of Meteorology warnings before leaving.
+**nagi estimates fishing suitability. It is not a chance of catching fish, and it never says that conditions are safe.** Check official Bureau of Meteorology warnings before leaving.
 
-## Install
+## Install the Android app
 
 1. On your Android phone (7.0 or later), open the [latest release](https://github.com/zenou101/Gullwind/releases/latest).
-2. Download `Gullwind-<version>.apk`.
+2. Download `nagi-<version>.apk`.
 3. Open the file. Android asks you to allow installs from your browser; allow it, then tap **Install**.
 
 Each release includes a `.sha256` checksum. Updates install over the top and keep your data, because every release is signed with the same key.
@@ -34,6 +38,8 @@ Each release includes a `.sha256` checksum. Updates install over the top and kee
 
 ## Known limitations
 
+- **Not available free of charge, so not included:** satellite pictures, cyclone tracks, webcams, live flights, pollen for Australia, and the Bureau's own ACCESS model.
+- The maps are renewed every three hours by a scheduled GitHub job. GitHub pauses such jobs after 60 days without activity in the repository. The app falls back to direct downloads if the maps are more than 18 hours old.
 - **Official warnings are not fetched.** The Bureau of Meteorology website blocks automated access, so the app says warnings are unchecked and links to them.
 - **No official tide predictions.** No permitted keyless source was found. The app shows modelled sea level, labelled as such, and links to the Bureau's tide pages. It is often wrong in rivers and harbours.
 - **Most species have no configured preferences.** Only Australian herring, pink snapper, black bream, yellowfin bream, tailor and yellowtail kingfish have facts from pages that were read, and none of them states a water temperature or time-of-day preference. Choosing a species does not currently change scores.

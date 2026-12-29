@@ -29,7 +29,7 @@ Future<({double? lat, double? lon, String? problem})> deviceLocator() async {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      return fail('Gullwind does not have permission to use your location. You can search for a place instead.');
+      return fail('nagi does not have permission to use your location. You can search for a place instead.');
     }
     Position p;
     try {

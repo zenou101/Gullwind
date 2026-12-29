@@ -23,7 +23,7 @@ import 'wind_panel.dart';
 
 const bomTides = 'https://www.bom.gov.au/australia/tides/';
 
-/// Windy is opened as an ordinary website at the spot; Gullwind reads nothing
+/// Windy is opened as an ordinary website at the spot; nagi reads nothing
 /// from it.
 String windyUrl(double lat, double lon, String overlay) {
   final y = lat.toStringAsFixed(3), x = lon.toStringAsFixed(3);

@@ -1,4 +1,4 @@
-/// The fishing logbook and what it shows over time. Stored only on the phone.
+/// The fishing logbook and what it shows over time. Stored only on the device.
 library;
 
 import 'dart:io';
@@ -31,7 +31,7 @@ class LogbookScreen extends StatelessWidget {
           label: const Text('Record a fishing trip'),
           onPressed: () {
             if (state.spot == null) {
-              showMessage(context, 'Choose a fishing location on the Home screen first.');
+              showMessage(context, 'Choose a fishing place on the map first.');
             } else {
               editTrip(context, state, null);
             }

@@ -5,6 +5,8 @@ import 'package:fishmate/models/models.dart';
 import 'package:fishmate/services/app_state.dart';
 import 'package:fishmate/ui/app.dart';
 import 'package:fishmate/ui/assessment_panel.dart';
+import 'package:fishmate/ui/map_screen.dart';
+import 'package:flutter_map/flutter_map.dart' show TileProvider, TileCoordinates, TileLayer;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -33,8 +35,23 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+/// Map pictures that are never fetched.
+class BlankTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) => MemoryImage(TileProvider.transparentImage);
+}
+
+/// The app opens on the map; most of these look at another page.
+Future<void> openPage(WidgetTester tester, String page) async {
+  await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(page)));
+  await settle(tester);
+}
+
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(() {
+    tzdata.initializeTimeZones();
+    mapTiles = BlankTiles.new;
+  });
 
   const sizes = {
     'small': Size(320, 568),
@@ -53,7 +70,7 @@ void main() {
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final state = await ready(tester);
-        await tester.pumpWidget(GullwindApp(state: state));
+        await tester.pumpWidget(NagiApp(state: state));
         await settle(tester);
         expect(tester.takeException(), isNull);
 
@@ -65,10 +82,8 @@ void main() {
           }
         }
 
-        await scroll();
-        for (final tab in ['Forecast', 'Spots', 'Logbook']) {
-          await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
-          await settle(tester);
+        for (final page in ['Today', 'Week', 'Spots', 'Logbook']) {
+          await openPage(tester, page);
           await scroll();
         }
         await tester.tap(find.byTooltip('Settings'));
@@ -82,8 +97,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 800);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(GullwindApp(state: await ready(tester)));
+    await tester.pumpWidget(NagiApp(state: await ready(tester)));
     await settle(tester);
+    await openPage(tester, 'Today');
     expect(tester.getSize(find.byType(NavigationBar)).width, lessThanOrEqualTo(560));
     expect(tester.getSize(find.byType(AssessmentPanel)).width, lessThanOrEqualTo(680));
     expect(tester.getCenter(find.byType(AssessmentPanel)).dx, closeTo(640, 1));
@@ -91,10 +107,11 @@ void main() {
 
   testWidgets('first run offers location, search and popular places', (tester) async {
     final state = await ready(tester, withSpot: false);
-    await tester.pumpWidget(GullwindApp(state: state));
+    await tester.pumpWidget(NagiApp(state: state));
     await tester.pump();
     expect(find.text('Use my location'), findsOneWidget);
     expect(find.text('Search for a place'), findsOneWidget);
+    await openPage(tester, 'Today');
     expect(find.text('Fremantle'), findsOneWidget);
   });
 
@@ -103,8 +120,9 @@ void main() {
     tester.view.physicalSize = const Size(420, 4000);
     addTearDown(tester.view.reset);
     final state = await ready(tester);
-    await tester.pumpWidget(GullwindApp(state: state));
+    await tester.pumpWidget(NagiApp(state: state));
     await settle(tester);
+    await openPage(tester, 'Today');
     expect(find.text('Best time to go'), findsOneWidget);
     expect(find.text('Hear the forecast'), findsOneWidget);
     expect(find.text('Wind now'), findsOneWidget);
@@ -149,8 +167,9 @@ void main() {
       await state.start();
       await state.selectSpot(spot(id: null));
     });
-    await tester.pumpWidget(GullwindApp(state: state));
+    await tester.pumpWidget(NagiApp(state: state));
     await settle(tester);
+    await openPage(tester, 'Today');
     return state;
   }
 
@@ -192,7 +211,7 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final state = await ready(tester);
-    await tester.pumpWidget(GullwindApp(state: state));
+    await tester.pumpWidget(NagiApp(state: state));
     await settle(tester);
     expect(tester.hasRunningAnimations, isFalse);
   });
@@ -201,7 +220,7 @@ void main() {
     final state = await ready(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(GullwindApp(state: state));
+    await tester.pumpWidget(NagiApp(state: state));
     await settle(tester);
     final label = find.descendant(of: find.byType(NavigationBar), matching: find.text('Logbook'));
     expect(MediaQuery.textScalerOf(tester.element(label)).scale(10), lessThanOrEqualTo(10.5));
@@ -219,7 +238,7 @@ void main() {
       );
       await state.start();
     });
-    await tester.pumpWidget(GullwindApp(state: state));
+    await tester.pumpWidget(NagiApp(state: state));
     await tester.tap(find.text('Use my location'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -239,7 +258,7 @@ void main() {
       );
       await state.start();
     });
-    await tester.pumpWidget(GullwindApp(state: state));
+    await tester.pumpWidget(NagiApp(state: state));
     await tester.tap(find.text('Use my location'));
     await settle(tester);
     expect(state.spot!.name, 'My location');

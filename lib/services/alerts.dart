@@ -40,7 +40,7 @@ Alert? alertFor(Assessment a, Settings settings) {
       return Alert(
         '${spot.id}-${day.date.year}-${day.date.month}-${day.date.day}',
         (spot.id ?? 0) * 100 + day.date.day,
-        'Gullwind: ${spot.name}',
+        'nagi: ${spot.name}',
         '${w.rating.label} fishing conditions are forecast ${when == 'Today' || when == 'Tomorrow' ? when.toLowerCase() : 'on $when'} '
             'between ${shortClock(start)} and ${shortClock(end)}. Check weather warnings before leaving.',
       );

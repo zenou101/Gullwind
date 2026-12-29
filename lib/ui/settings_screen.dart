@@ -1,11 +1,10 @@
 /// Settings, data controls, regulations, privacy and updates.
 library;
 
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/api.dart';
@@ -30,9 +29,9 @@ const regulationLinks = {
 };
 
 const privacyText = '''
-Gullwind has no accounts, no advertising and no tracking. Your spots, logbook, photos and settings stay on this phone.
+nagi has no accounts, no advertising and no tracking. Your spots, logbook, photos and settings stay on this phone.
 
-To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). The four-model wind forecast uses the same coordinates. To see which way the spot faces and what the wind is doing at sea, points up to about 25 km around it are sent too. If the spot has no wave forecast of its own, 40 points within 60 km around it are sent too. To show measured wind, a box about 200 km across around the spot is sent to the United States National Weather Service (aviationweather.gov). Place searches send the words you type to Open-Meteo. The Map tab sends the corners of the area you are looking at to Open-Meteo, and downloads map pictures from OpenStreetMap (openstreetmap.org), which can tell roughly which area you are viewing. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
+To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). The four-model wind forecast uses the same coordinates. To see which way the spot faces and what the wind is doing at sea, points up to about 25 km around it are sent too. If the spot has no wave forecast of its own, 40 points within 60 km around it are sent too. To show measured wind, a box about 200 km across around the spot is sent to the United States National Weather Service (aviationweather.gov). Place searches send the words you type to Open-Meteo. The map downloads ready-made weather pictures of all Australia from this project's website on GitHub Pages. If they are not available, or you pick a single forecast model or air quality, it sends the corners of the area you are looking at to Open-Meteo instead. It also downloads map pictures from OpenStreetMap (openstreetmap.org) and, for the radar, RainViewer (rainviewer.com), which can tell roughly which area you are viewing. A forecast for a pin sends the pin's coordinates. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
 
 Opening Windy, the Bureau of Meteorology or a fisheries website hands you to your web browser, and that site's own privacy policy applies. A Windy link contains the spot's coordinates.
 
@@ -46,11 +45,13 @@ Weather and marine forecasts, and place search: Open-Meteo.com (CC BY 4.0). Plac
 
 Wind blends the ECMWF, DWD ICON, UK Met Office and NOAA GFS models. Inland it is corrected against airport measurements; on the coast it is mixed with the wind at sea. Measured airport wind: aviationweather.gov.
 
+Single-model, upper-air and air quality forecasts: Open-Meteo.com, the last from Copernicus CAMS. Rain radar: RainViewer.com, past two hours only.
+
 Everything except the measured airport wind is a modelled forecast. Wave heights are for open water, not breaking surf. Sea level and currents are coarse ocean model output and are not tide predictions. Nothing here is suitable for navigation.
 
-Sun and moon times are calculated on the phone.
+Sun and moon times are calculated on your phone.
 
-Official warnings are not fetched by Gullwind. Use the Bureau of Meteorology links.
+Official warnings are not fetched by nagi. Use the Bureau of Meteorology links.
 ''';
 
 class SettingsButton extends StatelessWidget {
@@ -255,9 +256,10 @@ class SettingsScreen extends StatelessWidget {
             onTap: () async {
               if (state.trips.isEmpty) return showMessage(context, 'There are no trips to export yet.');
               try {
-                final file = File('${(await getTemporaryDirectory()).path}/fishmate-log.csv');
-                await file.writeAsString(tripsToCsv(state.trips));
-                await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'text/csv')]));
+                final csv = XFile.fromData(utf8.encode(tripsToCsv(state.trips)), mimeType: 'text/csv');
+                await SharePlus.instance.share(
+                  ShareParams(files: [csv], fileNameOverrides: ['nagi-log.csv'], downloadFallbackEnabled: true),
+                );
               } catch (_) {
                 if (context.mounted) showMessage(context, 'The log could not be exported.');
               }
@@ -303,7 +305,7 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.description_outlined),
             title: const Text('Open source licences'),
-            onTap: () => showLicensePage(context: context, applicationName: 'Gullwind'),
+            onTap: () => showLicensePage(context: context, applicationName: 'nagi'),
           ),
           const _UpdateTile(),
         ]),

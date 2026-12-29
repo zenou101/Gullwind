@@ -1,3 +1,17 @@
+# nagi 4.0.0
+
+Gullwind is now called nagi. It installs over Gullwind and FishMate and keeps your spots, logbook and settings.
+
+- There is a website too: https://zenou101.github.io/Gullwind/
+- The app opens on the weather map, with your best time to go underneath. Tabs are now Map, Today, Week, Spots and Logbook.
+- Weather maps cover all of Australia and are prepared in advance, so moving the map no longer waits for a download.
+- New maps: gusts, rain radar, cloud, pressure, sea temperature, currents and air quality. Seven days ahead instead of three.
+- Tap anywhere on the water for a forecast there.
+- New tables and charts under the map: waves and tides, wind, meteogram, model comparison, air quality and winds higher up.
+- New icon and lettering.
+
+The changes listed under 3.1.0 were never released separately and are included.
+
 # Gullwind 3.1.0
 
 Expect lower scores on windy days. Earlier versions could recommend an evening with strong wind on the coast.

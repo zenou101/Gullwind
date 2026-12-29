@@ -36,7 +36,7 @@ Future<bool> addCurrentLocation(BuildContext context, AppState state) async {
     return false;
   }
   if (!inAustralia(found.lat!, found.lon!)) {
-    showMessage(context, 'Gullwind covers Australian waters only. Search for an Australian place instead.');
+    showMessage(context, 'nagi covers Australian waters only. Search for an Australian place instead.');
     return false;
   }
   final existing = state.spots
@@ -50,7 +50,7 @@ Future<bool> addCurrentLocation(BuildContext context, AppState state) async {
   return true;
 }
 
-Future<void> _selectPlace(AppState state, Place p) async {
+Future<void> selectPlace(AppState state, Place p) async {
   final existing = state.spots
       .where((s) => distanceKm(s.latitude, s.longitude, p.latitude, p.longitude) < 0.3)
       .firstOrNull;
@@ -137,7 +137,7 @@ class _WelcomeState extends State<Welcome> {
     try {
       final found = await widget.state.api.search(name);
       if (found.isNotEmpty) {
-        await _selectPlace(widget.state, found.first);
+        await selectPlace(widget.state, found.first);
       } else if (mounted) {
         showMessage(context, '$name could not be found. Please search for it instead.');
       }
@@ -171,7 +171,7 @@ class _WelcomeState extends State<Welcome> {
                   children: [
                     const Logo(size: 46),
                     const SizedBox(width: 12),
-                    Expanded(child: Text('Gullwind', style: Theme.of(context).textTheme.titleLarge)),
+                    Expanded(child: Text('nagi', style: Theme.of(context).textTheme.titleLarge)),
                     SettingsButton(state: state),
                   ],
                 ),
@@ -292,7 +292,7 @@ class _SearchScreenState extends State<SearchScreen> {
               onTap: () async {
                 Navigator.pop(context);
                 widget.onChosen?.call();
-                await _selectPlace(widget.state, p);
+                await selectPlace(widget.state, p);
               },
             ),
         ],
@@ -324,7 +324,7 @@ class SpotsScreen extends StatelessWidget {
               '${s.notify ? ', alerts on' : ''}',
             ),
             trailing: s.id == state.spot?.id
-                ? const Icon(Icons.check_circle_rounded, color: lagoon, semanticLabel: 'Shown on Home')
+                ? const Icon(Icons.check_circle_rounded, color: lagoon, semanticLabel: 'Shown on the map')
                 : const Icon(Icons.chevron_right_rounded),
             onTap: () {
               state.selectSpot(s);

@@ -13,7 +13,7 @@ import '../services/assessment.dart';
 import '../services/format.dart';
 import '../services/settings.dart';
 import 'common.dart';
-import 'map_screen.dart' show layerColor;
+import 'map/layers.dart';
 import 'sea_panel.dart' show HourScrubber;
 
 /// Sailors' names for wind strength, the way they are used on Australian coasts.

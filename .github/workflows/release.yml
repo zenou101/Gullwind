@@ -38,11 +38,12 @@ jobs:
           flutter test
           flutter build apk --release
           rm "$FISHMATE_KEYSTORE"
-          cp build/app/outputs/flutter-apk/app-release.apk "Gullwind-$version.apk"
-          sha256sum "Gullwind-$version.apk" > "Gullwind-$version.apk.sha256"
-          cp "Gullwind-$version.apk" "FishMate-$version.apk"  # the name 1.x copies look for
-          gh release create "$GITHUB_REF_NAME" "FishMate-$version.apk" "Gullwind-$version.apk" "Gullwind-$version.apk.sha256" \
-            --title "Gullwind $version" --notes-file CHANGELOG.md
+          cp build/app/outputs/flutter-apk/app-release.apk "nagi-$version.apk"
+          sha256sum "nagi-$version.apk" > "nagi-$version.apk.sha256"
+          cp "nagi-$version.apk" "FishMate-$version.apk"  # the names older copies look for
+          cp "nagi-$version.apk" "Gullwind-$version.apk"
+          gh release create "$GITHUB_REF_NAME" "FishMate-$version.apk" "Gullwind-$version.apk" "nagi-$version.apk" "nagi-$version.apk.sha256" \
+            --title "nagi $version" --notes-file CHANGELOG.md
       - name: Signing secrets not configured
         if: env.KEYSTORE_BASE64 == ''
         run: echo "::notice::Signing secrets are not set, so nothing was published."

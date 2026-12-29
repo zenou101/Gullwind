@@ -50,6 +50,7 @@ ThemeData appTheme() {
   );
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Figtree',
     colorScheme: scheme,
     // Pages are see-through so the sea behind them shows.
     scaffoldBackgroundColor: Colors.transparent,
@@ -442,7 +443,7 @@ Future<T?> pickOne<T>(BuildContext context, String title, List<T> options, Strin
       ),
     );
 
-/// The Gullwind mark: a gull riding the wind.
+/// The nagi mark: its first letter and full stop.
 class Logo extends StatelessWidget {
   const Logo({super.key, this.size = 40});
   final double size;
@@ -456,30 +457,21 @@ class Logo extends StatelessWidget {
 class _LogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 48);
-    final gull = Path()
-      ..moveTo(3, 17)
-      ..quadraticBezierTo(14, 8, 22, 20)
-      ..lineTo(24, 23)
-      ..lineTo(26, 20)
-      ..quadraticBezierTo(34, 8, 45, 17)
-      ..quadraticBezierTo(34, 14, 28, 26)
-      ..quadraticBezierTo(24, 32, 20, 26)
-      ..quadraticBezierTo(14, 14, 3, 17)
-      ..close();
-    canvas.drawPath(gull, Paint()..color = textMain);
-    final wind = Path()
-      ..moveTo(10, 39)
-      ..quadraticBezierTo(17, 33, 24, 39)
-      ..quadraticBezierTo(31, 45, 38, 39);
+    canvas.scale(size.width / 64);
+    final n = Path()
+      ..moveTo(14, 46)
+      ..lineTo(14, 31)
+      ..cubicTo(14, 23, 19, 18, 26.5, 18)
+      ..cubicTo(34, 18, 39, 23, 39, 31)
+      ..lineTo(39, 46);
     canvas.drawPath(
-      wind,
+      n,
       Paint()
-        ..color = lagoon
+        ..color = textMain
         ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = 3,
+        ..strokeWidth = 8,
     );
+    canvas.drawCircle(const Offset(50, 42), 5, Paint()..color = const Color(0xFFFF5A36));
   }
 
   @override
