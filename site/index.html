@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>nagi. Know when to cast.</title>
+<meta name="description" content="A free wind, wave and radar map with the best times to fish anywhere in Australia. No account, no ads, no subscription.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="nagi. Know when to cast.">
+<meta property="og:description" content="A free wind, wave and radar map with the best times to fish anywhere in Australia.">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="map" aria-label="Weather map"></div>
+
+<aside id="side" aria-label="Place and forecast">
+  <header>
+    <h1 class="word">nagi<i>.</i></h1>
+    <button id="settings" class="plain" aria-haspopup="dialog">Settings</button>
+  </header>
+  <div id="search" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <input id="q" type="search" placeholder="Town, beach or postcode" aria-label="Find a place" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="found">
+    <ul id="found" role="listbox" hidden></ul>
+  </div>
+  <div id="place"></div>
+</aside>
+
+<nav id="layers" aria-label="Map layers"><div id="tabs"></div><div id="key"></div></nav>
+
+<div id="tools">
+  <button data-zoom="1" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-zoom="-1" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="locate" aria-label="Use my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+</div>
+
+<section id="week" aria-label="Forecast for the week">
+  <div id="detail" hidden></div>
+  <div id="bar">
+    <button id="play" aria-label="Play forecast"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+    <output id="when">Loading the map</output>
+    <button id="more" class="plain" hidden aria-expanded="false">Hour by hour</button>
+  </div>
+  <canvas id="line" tabindex="0" role="slider" aria-label="Forecast time"></canvas>
+</section>
+
+<div id="note" role="status" hidden></div>
+<dialog id="box"></dialog>
+<noscript>nagi. needs JavaScript turned on.</noscript>
+</body>
+</html>

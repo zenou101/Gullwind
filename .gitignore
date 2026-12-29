@@ -49,3 +49,4 @@ app.*.map.json
 
 # Screenshots and results from device tests
 /shots/
+/.claude/

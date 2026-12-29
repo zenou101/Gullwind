@@ -1,0 +1,15 @@
+{
+  "name": "nagi-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve"
+  },
+  "dependencies": {
+    "@fontsource-variable/funnel-display": "6.0.0",
+    "@fontsource-variable/instrument-sans": "6.0.0",
+    "esbuild": "0.28.2",
+    "maplibre-gl": "6.23.1"
+  }
+}

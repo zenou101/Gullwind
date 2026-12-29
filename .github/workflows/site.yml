@@ -1,0 +1,47 @@
+# Builds the website with fresh weather maps and publishes it on GitHub Pages.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, lib/**, tools/weather_maps.py, .github/workflows/site.yml]
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# A new run waits for the one before it rather than cut it off half way.
+concurrency: { group: site, cancel-in-progress: false }
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.4, channel: stable, cache: true }
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13' }
+      - run: flutter pub get --enforce-lockfile
+      - run: dart compile js -O2 --no-source-maps -o site/public/engine.js lib/site/engine.dart
+      # If the maps cannot be made this stops, and the last good site stays up.
+      - run: |
+          pip install -r tools/requirements.txt
+          python tools/weather_maps.py site/public/wx
+      - run: npm ci && npm run build
+        working-directory: site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: site/dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
