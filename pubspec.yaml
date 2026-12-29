@@ -77,6 +77,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # The website's own coastline and towns, so there is one copy.
+  assets:
+    - site/public/land.json
+    - site/src/towns.json
+
   fonts:
     - family: Figtree
       fonts:

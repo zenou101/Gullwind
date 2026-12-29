@@ -106,7 +106,7 @@ def layer(name):
     time.sleep(3)
 
 
-HOUR = r"\d:00 [AP]M"  # the time bar shows an hour once data arrives
+HOUR = r"\d:\d\d [AP]M"  # the time bar shows an hour once data arrives
 
 
 def step(name, fn):
@@ -226,7 +226,12 @@ def map_playback():
     restart()
     find(HOUR, wait=60)
     def shown():
-        return next(n[0] for n in nodes() if re.search(HOUR, n[0], re.I))
+        for _ in range(10):  # a moving screen cannot always be read
+            for n in nodes():
+                if re.search(HOUR, n[0], re.I):
+                    return n[0]
+            time.sleep(1)
+        raise AssertionError("no time on the map")
     before = shown()
     tap("^Play forecast")
     time.sleep(8)

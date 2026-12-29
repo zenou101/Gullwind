@@ -21,6 +21,7 @@ import '../services/app_state.dart';
 import '../services/assessment.dart';
 import '../services/place.dart';
 import 'common.dart';
+import 'map/coast.dart';
 import 'map/dock.dart';
 import 'map/layers.dart';
 import 'map/time_bar.dart';
@@ -37,7 +38,8 @@ const _inkOnGlass = ColorFilter.matrix([
   0, 0, 0, 0, 6, //
   0, 0, 0, 0, 24, //
   0, 0, 0, 0, 38, //
-  -0.42, -1.05, -0.2, 0, 408,
+  // By the pixel's own alpha, or a tile still loading would be solid ink.
+  -0.42, -1.05, -0.2, 1.6, 0,
 ]);
 
 const _attribution = 'Open-Meteo, © OpenStreetMap';
@@ -193,7 +195,6 @@ class _MapScreenState extends State<MapScreen> {
         // The set already held stays good for a while.
       }
       if (!mounted) return true;
-      setState(() => _loading = false);
     }
     final maps = _maps;
     if (maps == null || !maps.has(_layer) || now.difference(maps.generated) > const Duration(hours: 18)) return false;
@@ -250,7 +251,10 @@ class _MapScreenState extends State<MapScreen> {
       });
       return true;
     } finally {
-      if (request == _request) _stepping = false;
+      if (request == _request) {
+        _stepping = false;
+        if (mounted && _loading) setState(() => _loading = false);
+      }
     }
   }
 
@@ -439,6 +443,7 @@ class _MapScreenState extends State<MapScreen> {
             maxZoom: 13,
             // Ink needs something under it until the colours arrive.
             backgroundColor: const Color(0xFF567A96),
+            backgroundGridOptions: null,
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
             onMapReady: () {
               _ready = true;
@@ -462,8 +467,13 @@ class _MapScreenState extends State<MapScreen> {
                 tileProvider: _radarTiles,
                 tileDisplay: const TileDisplay.instantaneous(opacity: 0.9),
               ),
+            CoastLayer(
+              value: grid == null || radar ? null : _valueAt,
+              pin: shown == null ? null : (shown.latitude, shown.longitude),
+            ),
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              minZoom: streetZoom,
               userAgentPackageName: 'au.fishmate.fishmate',
               tileProvider: _tiles,
               tileBuilder: (_, tile, _) => ColorFiltered(colorFilter: _inkOnGlass, child: tile),
@@ -769,6 +779,14 @@ class _MapScreenState extends State<MapScreen> {
         Expanded(child: credit),
       ],
     );
+  }
+
+  /// What the map shows at a town, for writing under its name.
+  String? _valueAt(double lat, double lon) {
+    final g = _grid;
+    if (g == null) return null;
+    final at = g.bounds.locate(lat, lon), value = g.sample(_nearest(g.times, _time), at.u, at.v);
+    return value == null ? null : g.layer.number(value, widget.state.settings);
   }
 
   Widget _bubble(LatLng p) {
