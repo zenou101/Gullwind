@@ -188,16 +188,23 @@ class _ScenePainter extends CustomPainter {
     final sky = look.sky;
     // Two pixels over the edge, so no seam shows against the page below.
     canvas.clipRect(Rect.fromLTRB(0, 0, w, size.height + 2));
-    canvas.drawRect(
-      Rect.fromLTRB(0, 0, w, horizon + 30),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: sky,
-          stops: const [0, 0.66, 1],
-        ).createShader(Rect.fromLTRB(0, 0, w, horizon + 6)),
-    );
+    // Two plain fades that overlap. A single three-colour one leaves a hairline
+    // at its middle stop on some phones.
+    final middle = (horizon * 0.66).roundToDouble();
+    void fade(double top, double bottom, double to, Color a, Color b) {
+      canvas.drawRect(
+        Rect.fromLTRB(0, top, w, to),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [a, b],
+          ).createShader(Rect.fromLTRB(0, top, w, bottom)),
+      );
+    }
+
+    fade(0, middle, middle + 2, sky[0], sky[1]);
+    fade(middle, horizon + 6, horizon + 30, sky[1], sky[2]);
     _stars(canvas, w, horizon);
     _sunAndMoon(canvas, w, horizon);
     _clouds(canvas, w, horizon, t);
