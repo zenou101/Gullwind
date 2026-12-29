@@ -23,7 +23,7 @@ class LogbookScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final stats = state.stats();
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(gutter(context), 4, gutter(context), 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
@@ -290,7 +290,7 @@ class _TripEditorState extends State<TripEditor> {
       appBar: AppBar(title: Text(_old == null ? 'New trip' : 'Edit trip')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.symmetric(horizontal: gutter(context), vertical: 16),
           children: [
             choice('Location', _spot?.name ?? _old?.spotName ?? 'Choose', () async {
               if (widget.state.spots.isEmpty) return;

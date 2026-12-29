@@ -14,6 +14,7 @@ import '../engine/windows.dart';
 import '../services/app_state.dart';
 import '../services/assessment.dart';
 import '../services/format.dart';
+import 'assessment_panel.dart';
 import 'common.dart';
 import 'home.dart' show DayCurve;
 import 'scene.dart';
@@ -62,7 +63,7 @@ class DayScreen extends StatelessWidget {
               children: [
                 _hero(context, a, day),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.symmetric(horizontal: gutter(context)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _content(context, a, day)),
                 ),
               ],
@@ -81,7 +82,7 @@ class DayScreen extends StatelessWidget {
     return SeaScene(
       look: SeaLook.at(shown.time, a.spot.latitude, a.spot.longitude, shown.data),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 6, 20, 0),
+        padding: EdgeInsets.fromLTRB(gutter(context, 8), MediaQuery.paddingOf(context).top + 6, gutter(context, 20), 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -167,6 +168,7 @@ class DayScreen extends StatelessWidget {
           ],
         ),
       ),
+      if (example != null) AssessmentPanel(a: a, hour: example),
       WindPanel(a: a, hours: [for (final h in day.hours) h.data], settings: state.settings, start: best?.start),
       if (profile.usesMarine)
         SeaPanel(a: a, hours: [for (final h in day.hours) h.data], start: best?.start, onRetry: state.refresh),
@@ -187,33 +189,45 @@ class DayScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'For the hour starting ${clock(local(example.time, a.location))}. Each factor is scored out of 100 and weighted.',
+                'For the hour starting ${clock(local(example.time, a.location))}. Each factor is scored out of 100. The '
+                'overall score mixes the three parts below, but is never higher than ease of fishing, which is only as '
+                'good as its weakest factor.',
                 style: const TextStyle(color: textSoft),
               ),
-              for (final f in example.factors)
-                MergeSemantics(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${Factor.labels[f.id]}: ${f.score.round()}/100 (weight ${f.weight.round()})',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 4),
-                        LinearProgressIndicator(
-                          value: f.score / 100,
-                          minHeight: 8,
-                          borderRadius: BorderRadius.circular(8),
-                          color: ratingColor(Rating.of(f.score.round())),
-                          backgroundColor: cardAlt,
-                        ),
-                        Text(f.note, style: const TextStyle(color: textSoft, fontSize: 15)),
-                      ],
+              for (final part in Part.values)
+                if (example.parts[part] != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Text(
+                      '${part.label}: ${example.parts[part]}/100',
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                ),
+                  for (final f in example.factors.where((f) => f.part == part))
+                    MergeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${Factor.labels[f.id]}: ${f.score.round()}/100${part == Part.practical ? '' : ' (weight ${f.weight.round()})'}',
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(
+                              value: f.score / 100,
+                              minHeight: 8,
+                              borderRadius: BorderRadius.circular(8),
+                              color: ratingColor(Rating.of(f.score.round())),
+                              backgroundColor: cardAlt,
+                            ),
+                            Text(f.note, style: const TextStyle(color: textSoft, fontSize: 16)),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               for (final id in [...example.missingEssential, ...example.missingOptional])
                 Padding(
                   padding: const EdgeInsets.only(top: 10),

@@ -78,9 +78,11 @@ Future<void> checkSpots(Store store, OpenMeteoApi api, Notifier notifier, DateTi
   for (final spot in await store.spots()) {
     if (!spot.notify || !spot.favourite) continue;
     try {
-      final raw = await api.fetch(spot.latitude, spot.longitude);
+      final key = forecastKey(spot.latitude, spot.longitude);
+      final shore = (await store.cachedForecast(key))?.raw.shore;
+      final raw = await api.fetch(spot.latitude, spot.longitude, shore: shore);
       final forecast = parseForecast(raw, now, spot.latitude, spot.longitude);
-      await store.cacheForecast(forecastKey(spot.latitude, spot.longitude), raw, now);
+      await store.cacheForecast(key, raw, now);
       final alert = alertFor(assess(spot: spot, forecast: forecast, now: now, settings: settings), settings);
       if (alert != null && await store.markSent(alert.key, now)) await notifier.show(alert);
     } on ApiException {

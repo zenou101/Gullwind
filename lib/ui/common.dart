@@ -302,6 +302,10 @@ class FlowArrow extends StatelessWidget {
   _ => (icon: Icons.water_drop_rounded, words: 'rain'),
 };
 
+/// Side margin that keeps lines readable on tablets and wide windows.
+double gutter(BuildContext context, [double least = 16]) =>
+    math.max(least, (MediaQuery.sizeOf(context).width - 680) / 2 + least);
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key});
   final String text;

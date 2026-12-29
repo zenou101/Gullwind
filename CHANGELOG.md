@@ -1,3 +1,23 @@
+# Gullwind 3.1.0
+
+Expect lower scores on windy days. Earlier versions could recommend an evening with strong wind on the coast.
+
+- Coastal spots now use the wind at sea when it blows in off the water. Tested against 13 coastal weather stations, the average error fell from 6.6 to 5.6 km/h one day ahead.
+- The score now comes from separate answers: fish activity, weather and sea, ease of fishing, hazards and confidence. Home and each day show all five, with the reason for each.
+- Good fish activity can no longer make up for bad conditions. The score is never higher than the ease of fishing, and any warning stops a recommendation.
+- Boats, kayaks and offshore trips use the wind out on the water.
+- Wind onto the shore counts for more than wind from behind, for beach, jetty, bank and rock fishing.
+- A second wave model gives a warning the first one misses, and shows long swell more reliably.
+- Waves are borrowed from water the spot faces, not from the far side of land. When there are none, the app explains why and does not recommend a time.
+- Wave heights are labelled as open water, not surf.
+
+Fixes
+
+- Tablets and wide windows no longer stretch the page across the screen.
+- The Logbook label no longer touches the edge of the tab bar on small phones.
+- Long place names keep their arrow beside them.
+- A warning is no longer repeated in a weaker form.
+
 # Gullwind 3.0.0
 
 - New look throughout. Home opens on a painted sea that follows the real sky, sun, moon, cloud, rain and wave height at your spot. It holds still if animations are turned off on the phone.

@@ -1,8 +1,40 @@
 # Wind forecast
 
-Code: `lib/data/wind.dart`. Measured wind: `lib/data/observed.dart`.
+Code: `lib/data/wind.dart`, `lib/data/shore.dart`. Measured wind: `lib/data/observed.dart`.
 
-## Method
+Spots on the coast and spots inland are worked out differently.
+
+## On the coast
+
+Up to version 3.0.0 the app used land wind everywhere. A sea breeze is much stronger at the beach than a few kilometres inland, so coastal wind was often too low.
+
+1. Ground heights at 96 points within 14 km show which directions are open water.
+2. The same four models are read twice: at the spot, and at sea.
+3. `wind = land + open x (sea - land)`, where `open` is the share of water upwind. Wind off the sea is the wind at sea; wind off the land is the land wind.
+4. No airport correction is added. Nothing in this rule was fitted to the measurements below, except the width of the likely range.
+5. Gusts are never below 1.4 times the wind. Boats, kayaks and offshore trips get the wind about 10 km out.
+
+If the wind at sea or the shape of the coast is missing, the inland method is used and confidence drops.
+
+### How it was tested
+
+Archived forecasts against hourly readings from 13 coastal Bureau of Meteorology stations in 2026. Each figure is the average over stations.
+
+| | Version 3.0.0 | Now |
+|---|--:|--:|
+| Average error, 1 day ahead (km/h) | 6.61 | 5.56 |
+| Average lean one way, 1 day ahead (km/h) | 4.86 | 3.77 |
+| Average error, 3 days ahead (km/h) | 6.92 | 5.98 |
+| Measured 30 km/h or more, and forecast so | 66% | 63% |
+| Forecast 30 km/h or more, but it was not | 47% | 32% |
+
+- Better at 10 of 13 stations. **It is not better everywhere**: Hillarys (in the lee of a harbour) reads too high, and South Channel and Cape Leeuwin too low.
+- About a third of strong-wind hours are still under-forecast, slightly more than before.
+- The likely range, checked on stations it was not set from, held 77% of readings (it aims for 80%) and far fewer at some: 49% at South Channel, 59% at Gosford.
+- Wide rivers are a weak spot. On 29 December 2026 Melville Water measured 37 km/h while the app's river estimate was 22.
+
+## Inland
+
 
 1. Download wind from four global models through Open-Meteo.
 2. Average them: ECMWF 32%, ICON 32%, UK Met Office 26%, GFS 10%. Direction is averaged as a vector. A missing model is left out and the rest are scaled up.
@@ -14,7 +46,7 @@ If the four-model download fails, the main Open-Meteo forecast is used with the 
 
 ## How it was tested
 
-Archived forecasts were compared with about 81,600 hourly airport readings (Iowa Environmental Mesonet archive) from 20 mostly coastal Australian airports, 1 June to 29 August and 28 September to 26 December 2026. The correction was fitted on some airports and scored on others (four groups in turn).
+The inland method was compared with about 81,600 hourly airport readings (Iowa Environmental Mesonet archive) from 20 mostly coastal Australian airports, 1 June to 29 August and 28 September to 26 December 2026. The correction was fitted on some airports and scored on others (four groups in turn).
 
 | Days ahead | Slope | Constant | Average error before (km/h) | Average error now (km/h) |
 |--:|--:|--:|--:|--:|
@@ -33,8 +65,8 @@ Archived forecasts were compared with about 81,600 hourly airport readings (Iowa
 
 - "Best" here means best of the options tested, not better than every other service. Windy and the Bureau of Meteorology were not compared.
 - Airports are not beaches, headlands or open water. Some airports kept an error of about 5 km/h in one direction.
-- The correction is not applied to map points at sea level, because it was measured on land. The map and the Home screen can therefore differ near the coast.
-- Autumn, and late winter to early spring (30 August to 27 September), were not tested.
+- The map corrects land points like inland spots and leaves sea points alone, without the coastal method, so it can differ from the Home screen near the coast.
+- For the inland method, autumn, and late winter to early spring (30 August to 27 September), were not tested.
 
 ## Measured wind
 

@@ -16,6 +16,7 @@ import '../services/app_state.dart';
 import '../services/assessment.dart';
 import '../services/format.dart';
 import '../services/settings.dart';
+import 'assessment_panel.dart';
 import 'common.dart';
 import 'day_detail.dart';
 import 'scene.dart';
@@ -45,7 +46,12 @@ class HomeScreen extends StatelessWidget {
           SeaScene(
             look: SeaLook.at(now, spot.latitude, spot.longitude, a?.current?.data),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 6, 12, 0),
+              padding: EdgeInsets.fromLTRB(
+                gutter(context, 20),
+                MediaQuery.paddingOf(context).top + 6,
+                gutter(context, 12),
+                0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -57,7 +63,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: gutter(context)),
             child: Column(
               children: [
                 if (state.error != null)
@@ -92,11 +98,12 @@ class HomeScreen extends StatelessWidget {
 
   List<Widget> _forecast(BuildContext context, Assessment a) {
     final today = a.days.first;
-    final hazards = <String>{...today.hazardMessages, ...a.days[1].hazardMessages};
+    final hazards = distinctWarnings([...today.hazards, ...a.days[1].hazards]);
     final hazardous = [today, a.days[1]].any((d) => d.worstHazard == HazardLevel.hazardous);
     final updated = stamp(local(a.forecast.fetchedAt, a.location));
     final hours = _nextDay(a);
     final usesSea = methodProfiles[state.spot!.method]!.usesMarine;
+    final example = a.nextBest?.window.middle ?? today.example ?? a.days[1].example;
 
     return [
       if (a.expired)
@@ -113,6 +120,7 @@ class HomeScreen extends StatelessWidget {
           color: hazardous ? bad : amber,
         ),
       if (!a.expired) ...[
+        if (example != null) AssessmentPanel(a: a, hour: example),
         if (a.current != null) _Now(state: state, hour: a.current!.data, usesSea: usesSea),
         _HourStrip(state: state, a: a),
         WindPanel(a: a, hours: hours, settings: state.settings, observed: state.observed),
@@ -220,11 +228,18 @@ class _SpotSelector extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Flexible(child: Text(spot.name, style: Theme.of(context).textTheme.headlineMedium)),
-                            const Icon(Icons.expand_more_rounded, size: 30),
-                          ],
+                        // The arrow follows the last word, however long the name.
+                        Text.rich(
+                          TextSpan(
+                            text: '${spot.name}\u00A0',
+                            children: const [
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Icon(Icons.expand_more_rounded, size: 30),
+                              ),
+                            ],
+                          ),
+                          style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         Text(
                           spot.region.isEmpty ? 'Tap to change location' : '${spot.region}, tap to change',

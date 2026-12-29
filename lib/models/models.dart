@@ -1,6 +1,9 @@
 /// Core value types shared by the data, engine and UI layers.
 library;
 
+import 'dart:math' as math;
+
+import '../data/shore.dart' show WindSide;
 import '../data/wind.dart' show Agreement;
 
 enum FishingMethod {
@@ -17,6 +20,9 @@ enum FishingMethod {
 
   const FishingMethod(this.label);
   final String label;
+
+  /// Out on the water, where the wind is stronger than on the shore.
+  bool get afloat => this == boat || this == offshore || this == kayak;
 
   static FishingMethod parse(String? name) => values.firstWhere((m) => m.name == name, orElse: () => jetty);
 }
@@ -119,6 +125,9 @@ class HourData {
     this.windLow,
     this.windHigh,
     this.windAgreement,
+    this.windSide,
+    this.windOpenWater,
+    this.gustOpenWater,
     this.precipitation,
     this.rainProbability,
     this.cloudCover,
@@ -128,6 +137,8 @@ class HourData {
     this.waveHeight,
     this.waveDirection,
     this.wavePeriod,
+    this.wavePeakPeriod,
+    this.waveHeightSecond,
     this.swellHeight,
     this.swellDirection,
     this.swellPeriod,
@@ -150,6 +161,13 @@ class HourData {
   final double? windHigh;
   final Agreement? windAgreement;
 
+  /// How the wind meets the shore. Null inland and where water is all around.
+  final WindSide? windSide;
+
+  /// Wind out on the open water, usually stronger than at the shore.
+  final double? windOpenWater;
+  final double? gustOpenWater;
+
   /// Total expected during this hour.
   final double? precipitation;
   final double? rainProbability;
@@ -160,6 +178,12 @@ class HourData {
   final double? waveHeight;
   final double? waveDirection;
   final double? wavePeriod;
+
+  /// Seconds between the most powerful waves, from the second wave model.
+  final double? wavePeakPeriod;
+
+  /// Wave height from the second model, for comparison.
+  final double? waveHeightSecond;
   final double? swellHeight;
   final double? swellDirection;
   final double? swellPeriod;
@@ -167,6 +191,46 @@ class HourData {
   final double? seaLevel;
   final double? currentSpeed;
   final double? currentDirection;
+
+  /// The same hour with the open-water wind in place of the shore's, for
+  /// anyone going out on the water. Never lowers the wind.
+  HourData get afloat {
+    final out = windOpenWater, here = windSpeed;
+    if (out == null || here == null || out <= here) return this;
+    final gust = gustOpenWater ?? out * 1.4;
+    return HourData(
+      time: time,
+      airTemp: airTemp,
+      apparentTemp: apparentTemp,
+      windSpeed: out,
+      windDirection: windDirection,
+      windGusts: math.max(gust, windGusts ?? 0),
+      windLow: windLow == null ? null : windLow! + out - here,
+      windHigh: windHigh == null ? null : windHigh! + out - here,
+      windAgreement: windAgreement,
+      windSide: windSide,
+      windOpenWater: windOpenWater,
+      gustOpenWater: gustOpenWater,
+      precipitation: precipitation,
+      rainProbability: rainProbability,
+      cloudCover: cloudCover,
+      pressure: pressure,
+      weatherCode: weatherCode,
+      cape: cape,
+      waveHeight: waveHeight,
+      waveDirection: waveDirection,
+      wavePeriod: wavePeriod,
+      wavePeakPeriod: wavePeakPeriod,
+      waveHeightSecond: waveHeightSecond,
+      swellHeight: swellHeight,
+      swellDirection: swellDirection,
+      swellPeriod: swellPeriod,
+      seaTemp: seaTemp,
+      seaLevel: seaLevel,
+      currentSpeed: currentSpeed,
+      currentDirection: currentDirection,
+    );
+  }
 }
 
 class Forecast {
@@ -176,6 +240,11 @@ class Forecast {
     required this.fetchedAt,
     required this.marineAvailable,
     this.waveDistanceKm,
+    this.waveLandKm,
+    this.exposed = true,
+    this.coastal = false,
+    this.coastKnown = false,
+    this.openWaterWind = false,
     this.seaKeptFrom,
     this.seaIncomplete = false,
   });
@@ -188,14 +257,33 @@ class Forecast {
   /// How far away the water is that the waves are forecast for.
   final double? waveDistanceKm;
 
+  /// Land between the spot and that water, where it is known.
+  final double? waveLandKm;
+
+  /// The spot looks straight out on open water. The model's grid square can be
+  /// centred inland even on a surf beach, so land on the way there is not enough.
+  final bool exposed;
+
+  /// The spot is on the sea, and whether that was read from a map of the coast.
+  final bool coastal, coastKnown;
+
+  /// Wind over open water was available as well as over land.
+  final bool openWaterWind;
+
   /// When the sea forecast was downloaded, if older than the rest.
   final DateTime? seaKeptFrom;
 
   /// The latest sea download failed, so it is worth trying again soon.
   final bool seaIncomplete;
 
+  /// Part of what makes the forecast trustworthy did not arrive.
+  bool get incomplete => seaIncomplete || (coastal && !openWaterWind);
+
   /// Too far off to speak for the spot itself: sheltered water differs.
   bool get wavesFromAfar => (waveDistanceKm ?? 0) > 15;
+
+  /// Land stands between the spot and the open sea, as in a harbour or river.
+  bool get sheltered => !exposed && (waveLandKm ?? 0) > 2;
 
   /// Older than this and the app labels the forecast as out of date.
   static const staleAfter = Duration(hours: 6);
@@ -205,6 +293,24 @@ class Forecast {
 
   bool isStale(DateTime now) => now.difference(fetchedAt) > staleAfter;
   bool isExpired(DateTime now) => now.difference(fetchedAt) > expiredAfter;
+
+  /// This forecast as it matters for [method].
+  Forecast forMethod(FishingMethod method) => !method.afloat
+      ? this
+      : Forecast(
+          hours: [for (final h in hours) h.afloat],
+          timezone: timezone,
+          fetchedAt: fetchedAt,
+          marineAvailable: marineAvailable,
+          waveDistanceKm: waveDistanceKm,
+          waveLandKm: waveLandKm,
+          exposed: exposed,
+          coastal: coastal,
+          coastKnown: coastKnown,
+          openWaterWind: openWaterWind,
+          seaKeptFrom: seaKeptFrom,
+          seaIncomplete: seaIncomplete,
+        );
 }
 
 class Trip {

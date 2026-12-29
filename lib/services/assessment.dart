@@ -60,6 +60,7 @@ Assessment assess({
   required Settings settings,
   LogStats? history,
 }) {
+  forecast = forecast.forMethod(spot.method);
   final location = locationFor(forecast.timezone);
   final engine = ScoringEngine(
     method: spot.method,
@@ -67,7 +68,7 @@ Assessment assess({
     latitude: spot.latitude,
     longitude: spot.longitude,
   );
-  var scores = engine.scoreAll(forecast.hours);
+  var scores = engine.scoreAll(forecast.hours, forecast: forecast, now: now);
   if (history != null) scores = personalise(scores, history, spot.latitude, spot.longitude);
   HourScore? current;
   for (final s in scores) {
@@ -103,10 +104,13 @@ String spokenForecast(Assessment? a) {
     parts.add('Fishing suitability looks ${best.window.rating.label.toLowerCase()} $when.');
     parts.add('The recommended time is between ${shortClock(start)} and ${shortClock(end)}.');
     parts.addAll(best.window.reasons.take(2));
+    if (best.window.middle.confidence != Confidence.high) {
+      parts.add('Confidence in this is ${best.window.middle.confidence.label.toLowerCase()}.');
+    }
     final h = best.window.hours[best.window.hours.length ~/ 2].data;
     if (h.swellHeight != null) {
       parts.add(
-        'Swell about ${h.swellHeight!.toStringAsFixed(1)} metres'
+        'Open water swell about ${h.swellHeight!.toStringAsFixed(1)} metres'
         "${h.swellDirection == null ? '' : ' from the ${compassName(h.swellDirection!)}'}.",
       );
     }
@@ -119,4 +123,82 @@ String spokenForecast(Assessment? a) {
   }
   parts.add(warning);
   return parts.join(' ');
+}
+
+/// The five assessments behind a score, in words.
+typedef Judgement = ({String title, String verdict, int? score, HazardLevel? hazard, String why});
+
+String _sentence(String s) => s.isEmpty ? '' : '${s[0].toUpperCase()}${s.substring(1)}.';
+
+List<Judgement> judgements(HourScore h) {
+  String notes(Part part, {required bool good}) {
+    final own = h.factors.where((f) => f.part == part && (good ? f.score >= 60 : f.score < 60)).toList()
+      ..sort((a, b) => good ? b.weight.compareTo(a.weight) : a.score.compareTo(b.score));
+    return own.take(2).map((f) => f.note).join(', ');
+  }
+
+  Judgement part(Part p) {
+    final score = h.parts[p], good = (score ?? 0) >= 60;
+    final first = notes(p, good: good);
+    return (
+      title: p.label,
+      verdict: Rating.of(score).label,
+      score: score,
+      hazard: null,
+      why: _sentence(first.isEmpty ? notes(p, good: !good) : first),
+    );
+  }
+
+  final limit = h.limit;
+  return [
+    part(Part.fish),
+    part(Part.conditions),
+    (
+      title: Part.practical.label,
+      verdict: Rating.of(h.parts[Part.practical]).label,
+      score: h.parts[Part.practical],
+      hazard: null,
+      why: limit == null
+          ? ''
+          : limit.score >= 85
+          ? 'Nothing here gets in the way.'
+          : 'Limited by ${limit.note}.',
+    ),
+    (
+      title: 'Hazards',
+      verdict: switch (h.hazardLevel) {
+        HazardLevel.none => 'None forecast',
+        HazardLevel.caution => 'Take care',
+        HazardLevel.hazardous => 'Hazardous',
+      },
+      score: null,
+      hazard: h.hazardLevel,
+      why: h.hazards.isEmpty
+          ? 'Still check the official warnings and the water.'
+          : '${distinctWarnings(h.hazards).join('. ')}.',
+    ),
+    (
+      title: 'Confidence',
+      verdict: h.confidence.label,
+      score: null,
+      hazard: null,
+      why: h.doubts.isEmpty ? 'The weather models agree and nothing is missing.' : '${h.doubts.take(2).join('. ')}.',
+    ),
+  ];
+}
+
+/// Why the overall score is no higher, or null when nothing holds it down.
+String? heldBack(HourScore h) {
+  if (h.score == null) return null;
+  if (h.hazardLevel == HazardLevel.hazardous) {
+    return 'Rated low because of the hazard, however good the fishing might be.';
+  }
+  if (h.score! >= 70) return null;
+  if (h.hazardLevel == HazardLevel.caution && h.ceiling == cautionCeiling) {
+    return 'Held below Good because of the caution.';
+  }
+  final limit = h.limit;
+  if (limit != null && limit.score < 70) return 'Held back by ${limit.note}.';
+  if (h.ceiling == lowConfidenceCeiling) return 'Held below Good because the forecast is uncertain.';
+  return null;
 }

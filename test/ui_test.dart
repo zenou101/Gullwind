@@ -4,6 +4,7 @@ import 'package:fishmate/data/api.dart';
 import 'package:fishmate/models/models.dart';
 import 'package:fishmate/services/app_state.dart';
 import 'package:fishmate/ui/app.dart';
+import 'package:fishmate/ui/assessment_panel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -35,7 +36,13 @@ Future<void> settle(WidgetTester tester) async {
 void main() {
   setUpAll(tzdata.initializeTimeZones);
 
-  const sizes = {'small': Size(320, 568), 'typical': Size(393, 851), 'large': Size(480, 1000)};
+  const sizes = {
+    'small': Size(320, 568),
+    'typical': Size(393, 851),
+    'large': Size(480, 1000),
+    'tablet-sized': Size(800, 1280),
+    'desktop-sized': Size(1280, 800),
+  };
 
   for (final entry in sizes.entries) {
     for (final scale in [1.0, 2.0]) {
@@ -70,6 +77,17 @@ void main() {
       });
     }
   }
+
+  testWidgets('wide screens keep the content and the tab bar to a readable width', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(GullwindApp(state: await ready(tester)));
+    await settle(tester);
+    expect(tester.getSize(find.byType(NavigationBar)).width, lessThanOrEqualTo(560));
+    expect(tester.getSize(find.byType(AssessmentPanel)).width, lessThanOrEqualTo(680));
+    expect(tester.getCenter(find.byType(AssessmentPanel)).dx, closeTo(640, 1));
+  });
 
   testWidgets('first run offers location, search and popular places', (tester) async {
     final state = await ready(tester, withSpot: false);
@@ -123,9 +141,7 @@ void main() {
         store: await memoryStore(),
         api: OpenMeteoApi(
           delay: (_) async {},
-          client: MockClient(
-            (r) async => r.url.host.startsWith('marine') ? marine(r) : http.Response(raw(start).weather, 200),
-          ),
+          client: MockClient((r) async => r.url.host.startsWith('marine') ? marine(r) : answer(r.url, raw(start))),
         ),
         notifier: FakeNotifier(),
         clock: () => now,

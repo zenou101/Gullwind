@@ -158,7 +158,12 @@ class _WelcomeState extends State<Welcome> {
           // The middle of the country stands in until a spot is chosen.
           look: SeaLook.at(state.now(), -30, 134),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 6, 12, 0),
+            padding: EdgeInsets.fromLTRB(
+              gutter(context, 20),
+              MediaQuery.paddingOf(context).top + 6,
+              gutter(context, 12),
+              0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -179,7 +184,7 @@ class _WelcomeState extends State<Welcome> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(horizontal: gutter(context, 20)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -263,7 +268,7 @@ class _SearchScreenState extends State<SearchScreen> {
     appBar: AppBar(title: const Text('Search')),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(horizontal: gutter(context), vertical: 16),
         children: [
           TextField(
             controller: _query,
@@ -363,7 +368,7 @@ class SpotsScreen extends StatelessWidget {
     );
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(gutter(context), 4, gutter(context), 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         FilledButton.icon(
           icon: const Icon(Icons.search_rounded),
@@ -468,7 +473,7 @@ class _SpotEditorState extends State<SpotEditor> {
     appBar: AppBar(title: Text(widget.spot == null ? 'New spot' : 'Edit spot')),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(horizontal: gutter(context), vertical: 16),
         children: [
           TextField(
             controller: _name,

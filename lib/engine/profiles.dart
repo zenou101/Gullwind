@@ -1,7 +1,9 @@
-/// Method profiles: factor weights and comfort thresholds.
+/// Method profiles: what each kind of fishing can put up with.
 ///
-/// These are preliminary heuristics chosen for sensible behaviour. They are not
-/// measured catch probabilities.
+/// The limits are judgements for an ordinary angler or a small boat, informed
+/// by the Bureau of Meteorology's strong wind level (26 knots, about 48 km/h).
+/// No published study sets them for fishing. They are not catch probabilities
+/// and not safe limits for any vessel or place.
 library;
 
 import '../models/models.dart';
@@ -46,18 +48,23 @@ class MethodProfile {
     this.waveHazard,
   });
 
+  /// How much each factor counts within its own assessment.
   final Map<String, double> weights;
 
   /// If any of these cannot be computed the score is marked "weather only".
   final Set<String> essential;
 
-  /// Wind (km/h) scoring 100 at or below [windGood] and 0 at [windBad].
+  /// Wind (km/h) that is no trouble at [windGood] and stops fishing at [windBad].
   final double windGood, windBad;
 
   /// Same for the larger of wave or swell height (m).
   final double waveGood, waveBad;
   final double windCaution, windHazard, gustHazard;
   final double? waveCaution, waveHazard;
+
+  /// BOM says gusts run about 40% above the average wind; this is the same
+  /// margin below the gust that is hazardous.
+  double get gustCaution => gustHazard / 1.4;
 
   bool get usesMarine => weights.containsKey(Factor.waves) || weights.containsKey(Factor.tide);
 }
@@ -80,7 +87,7 @@ const _freshwater = MethodProfile(
   windBad: 40,
   waveGood: 0,
   waveBad: 1,
-  windCaution: 35,
+  windCaution: 30,
   windHazard: 48,
   gustHazard: 63,
 );
@@ -100,10 +107,10 @@ const methodProfiles = <FishingMethod, MethodProfile>{
     },
     essential: _surfEssential,
     windGood: 14,
-    windBad: 42,
+    windBad: 45,
     waveGood: 1.0,
     waveBad: 2.8,
-    windCaution: 37,
+    windCaution: 30,
     windHazard: 48,
     gustHazard: 63,
     waveCaution: 2.0,
@@ -126,7 +133,7 @@ const methodProfiles = <FishingMethod, MethodProfile>{
     windBad: 45,
     waveGood: 1.0,
     waveBad: 3.0,
-    windCaution: 37,
+    windCaution: 30,
     windHazard: 48,
     gustHazard: 63,
     waveCaution: 2.0,
@@ -148,7 +155,7 @@ const methodProfiles = <FishingMethod, MethodProfile>{
     windBad: 45,
     waveGood: 0,
     waveBad: 1,
-    windCaution: 37,
+    windCaution: 30,
     windHazard: 48,
     gustHazard: 63,
   ),
@@ -168,7 +175,7 @@ const methodProfiles = <FishingMethod, MethodProfile>{
     windBad: 45,
     waveGood: 0,
     waveBad: 1,
-    windCaution: 37,
+    windCaution: 30,
     windHazard: 48,
     gustHazard: 63,
   ),
@@ -188,7 +195,7 @@ const methodProfiles = <FishingMethod, MethodProfile>{
     windBad: 35,
     waveGood: 0.6,
     waveBad: 1.8,
-    windCaution: 30,
+    windCaution: 28,
     windHazard: 40,
     gustHazard: 55,
     waveCaution: 1.0,
@@ -212,9 +219,9 @@ const methodProfiles = <FishingMethod, MethodProfile>{
     windBad: 35,
     waveGood: 0.6,
     waveBad: 2.0,
-    windCaution: 30,
-    windHazard: 40,
-    gustHazard: 55,
+    windCaution: 25,
+    windHazard: 37,
+    gustHazard: 52,
     waveCaution: 1.5,
     waveHazard: 2.5,
   ),
@@ -234,9 +241,9 @@ const methodProfiles = <FishingMethod, MethodProfile>{
     windBad: 35,
     waveGood: 0.9,
     waveBad: 2.5,
-    windCaution: 30,
-    windHazard: 40,
-    gustHazard: 55,
+    windCaution: 25,
+    windHazard: 37,
+    gustHazard: 52,
     waveCaution: 1.8,
     waveHazard: 2.8,
   ),

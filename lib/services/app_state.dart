@@ -86,7 +86,7 @@ class AppState extends ChangeNotifier {
 
   static const autoRefreshAfter = Duration(hours: 1);
 
-  /// Sooner when the sea forecast could not be downloaded.
+  /// Sooner when the waves or the wind at sea could not be downloaded.
   static const retrySeaAfter = Duration(minutes: 5);
 
   Future<void> start() async {
@@ -151,7 +151,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> refreshIfOld() async {
     final f = forecast;
-    if (f == null || now().difference(f.fetchedAt) > (f.seaIncomplete ? retrySeaAfter : autoRefreshAfter)) {
+    if (f == null || now().difference(f.fetchedAt) > (f.incomplete ? retrySeaAfter : autoRefreshAfter)) {
       await refresh();
     } else {
       recalculate();
@@ -186,7 +186,7 @@ class AppState extends ChangeNotifier {
       final kept = keepMarine(marine, old!.fetchedAt);
       final from = keptFrom(kept);
       if (from == null || at.difference(from) > Forecast.expiredAfter) return raw;
-      return RawForecast(raw.weather, kept, raw.wind);
+      return RawForecast(raw.weather, kept, raw.wind, raw.windSea, raw.shore);
     } catch (_) {
       return raw;
     }
@@ -201,7 +201,8 @@ class AppState extends ChangeNotifier {
     try {
       final at = now();
       final key = forecastKey(s.latitude, s.longitude);
-      final raw = await _keepSea(await api.fetch(s.latitude, s.longitude), key, at);
+      final shore = (await store.cachedForecast(key))?.raw.shore;
+      final raw = await _keepSea(await api.fetch(s.latitude, s.longitude, shore: shore), key, at);
       final parsed = parseForecast(raw, at, s.latitude, s.longitude);
       await store.cacheForecast(key, raw, at);
       if (spot?.id == s.id) {
@@ -311,7 +312,7 @@ class AppState extends ChangeNotifier {
     if (cached == null) return null;
     final Forecast f;
     try {
-      f = parseForecast(cached.raw, cached.fetchedAt, s.latitude, s.longitude);
+      f = parseForecast(cached.raw, cached.fetchedAt, s.latitude, s.longitude).forMethod(s.method);
     } on ApiException {
       return null;
     }

@@ -110,6 +110,7 @@ class _SeaPanelState extends State<SeaPanel> {
     final h = hours[index];
     final t = local(h.time, a.location);
     final current = !h.time.isAfter(a.now);
+    final second = h.waveHeightSecond;
     String metres(double? v) => v == null ? '–' : v.toStringAsFixed(1);
     final top = hours.reduce((x, y) => (y.waveHeight ?? 0) > (x.waveHeight ?? 0) ? y : x);
     final turns = turningPoints(widget.hours).take(2).toList();
@@ -151,7 +152,7 @@ class _SeaPanelState extends State<SeaPanel> {
             runSpacing: 14,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              value('Waves', waveColor, h.waveHeight, h.wavePeriod),
+              value('Waves', waveColor, h.waveHeight, h.wavePeakPeriod ?? h.wavePeriod),
               value('Swell', swellColor, h.swellHeight, h.swellPeriod),
             ],
           ),
@@ -188,11 +189,17 @@ class _SeaPanelState extends State<SeaPanel> {
               style: const TextStyle(fontSize: 17),
             ),
           ],
-          if (f.wavesFromAfar)
-            _note(
-              'These waves are for the nearest open water, about ${f.waveDistanceKm!.round()} km away. '
-              'Sheltered water is usually calmer.',
-            ),
+          _note(
+            f.sheltered
+                ? 'These waves are for the open sea, about ${f.waveDistanceKm!.round()} km away with land in between. '
+                      'There is no forecast for the sheltered water here, which is usually much calmer.'
+                : f.wavesFromAfar
+                ? 'These waves are for the nearest open water, about ${f.waveDistanceKm!.round()} km away. '
+                      'Sheltered water is usually calmer.'
+                : 'Height in open water, not surf: waves can stand up higher where they break.',
+          ),
+          if (second != null && h.waveHeight != null && (second - h.waveHeight!).abs() >= 0.3)
+            _note('A second wave forecast says ${metres(second)} m.'),
           if (f.seaKeptFrom != null)
             _note(
               'The sea forecast could not be updated. This one is from ${stamp(local(f.seaKeptFrom!, a.location))}.',
@@ -217,6 +224,11 @@ class _SeaPanelState extends State<SeaPanel> {
           f.seaIncomplete
               ? 'The sea forecast could not be downloaded.'
               : 'There is no open water with a wave forecast within 65 km of this spot.',
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Nothing has been guessed in its place, and the rating is held down because of it.',
+          style: TextStyle(color: textSoft, fontSize: 16),
         ),
         if (f.seaIncomplete && widget.onRetry != null) ...[
           const SizedBox(height: 12),

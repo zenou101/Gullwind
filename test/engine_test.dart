@@ -48,15 +48,130 @@ void main() {
   });
 
   group('score', () {
-    test('is the weighted mean of the applicable factors', () {
-      final h = engine(FishingMethod.jetty).scoreAll(parse(raw(start)).hours)[10];
-      var sum = 0.0, weight = 0.0;
-      for (final f in h.factors) {
-        expect(f.score, inInclusiveRange(0, 100));
-        sum += f.score * f.weight;
-        weight += f.weight;
+    HourScore at(FishingMethod m, RawForecast r, [int hour = 10]) {
+      final f = parse(r).forMethod(m);
+      return engine(m).scoreAll(f.hours, forecast: f, now: now)[hour];
+    }
+
+    test('mixes its parts but never beats the practicality or its ceiling', () {
+      for (final wind in [5, 15, 22, 28, 33, 38, 45, 60]) {
+        for (final wave in [0.4, 1.2, 2.2, 3.4]) {
+          for (final m in FishingMethod.values) {
+            final h = at(
+              m,
+              raw(
+                start,
+                weather: {'wind_speed_10m': (_) => wind, 'wind_gusts_10m': (_) => wind * 1.5},
+                marine: {'wave_height': (_) => wave},
+              ),
+              19, // Sunset, when fish activity is at its best.
+            );
+            final p = h.parts;
+            for (final v in p.values) {
+              expect(v, inInclusiveRange(0, 100));
+            }
+            final mix = 0.35 * p[Part.fish]! + 0.25 * p[Part.conditions]! + 0.4 * p[Part.practical]!;
+            expect(h.score, [mix.round(), h.ceiling].reduce((a, b) => a < b ? a : b));
+            expect(h.score, lessThanOrEqualTo(p[Part.practical]!));
+            if (h.hazardLevel == HazardLevel.hazardous) expect(h.score, lessThanOrEqualTo(hazardCeiling));
+            if (h.hazardLevel == HazardLevel.caution) expect(h.recommendable, isFalse);
+          }
+        }
       }
-      expect(h.score, (sum / weight).round());
+    });
+
+    test('a perfect sunset for fish does not outvote a strong sea breeze', () {
+      // The evening that exposed the old averaging: fresh wind off the water.
+      final h = at(
+        FishingMethod.beach,
+        raw(
+          start,
+          weather: {'wind_speed_10m': (_) => 16, 'wind_direction_10m': (_) => 225, 'wind_gusts_10m': (_) => 40},
+          windAtSea: (_) => 38,
+        ),
+        19,
+      );
+      expect(h.parts[Part.fish], greaterThan(65));
+      expect(h.score, lessThan(50));
+      expect(h.hazards, isNotEmpty);
+      expect(h.recommendable, isFalse);
+      expect(heldBack(h), isNotNull);
+    });
+
+    test('the same evening differs by method', () {
+      final r = raw(
+        start,
+        weather: {'wind_speed_10m': (_) => 14, 'wind_direction_10m': (_) => 90, 'wind_gusts_10m': (_) => 22},
+        windAtSea: (_) => 38,
+      );
+      final jetty = at(FishingMethod.jetty, r), boat = at(FishingMethod.boat, r), kayak = at(FishingMethod.kayak, r);
+      expect(jetty.score, greaterThanOrEqualTo(70), reason: 'sheltered by the land');
+      expect(boat.hazardLevel, HazardLevel.hazardous, reason: 'windy where a boat goes');
+      expect(kayak.hazards.map((z) => z.message).join(), contains('carry a kayak out'));
+    });
+
+    test('wind onto the shore is harder to fish than wind behind you', () {
+      double practical(double from) => at(
+        FishingMethod.beach,
+        raw(
+          start,
+          weather: {'wind_speed_10m': (_) => 25, 'wind_direction_10m': (_) => from, 'wind_gusts_10m': (_) => 30},
+        ),
+      ).factors.firstWhere((f) => f.id == Factor.wind && f.part == Part.practical).score;
+      expect(practical(90), greaterThan(practical(0)));
+      expect(practical(0), greaterThan(practical(270)));
+    });
+
+    test('either wave forecast is enough for a caution, and long swell for beaches', () {
+      HourData h({double? second, double? peak}) =>
+          HourData(time: start, windSpeed: 8, waveHeight: 1.4, waveHeightSecond: second, wavePeakPeriod: peak);
+      List<String> warned(HourData d) => [
+        for (final z in assessHazards(d, methodProfiles[FishingMethod.beach]!, method: FishingMethod.beach)) z.message,
+      ];
+      expect(warned(h()), isEmpty);
+      expect(warned(h(second: 2.1)).single, contains('Large waves'));
+      expect(warned(h(peak: 14)).single, contains('Long-period'));
+    });
+
+    test('sheltered water is not judged on open-sea waves, except afloat', () {
+      final r = raw(start, marine: {'wave_height': (_) => 3.2}, shore: coast((b, km) => b > 180 && (km < 1 || km > 4)));
+      // The wave cell sits well out, with land between.
+      final moved = RawForecast(
+        r.weather,
+        raw(start, marine: {'wave_height': (_) => 3.2}, longitude: lon - 0.1).marine,
+        r.wind,
+        r.windSea,
+        r.shore,
+      );
+      expect(parse(moved).sheltered, isTrue);
+      expect(at(FishingMethod.jetty, moved).hazardLevel, HazardLevel.none);
+      expect(at(FishingMethod.jetty, moved).doubts.join(), contains('sheltered water'));
+      expect(at(FishingMethod.boat, moved).hazardLevel, HazardLevel.hazardous);
+    });
+
+    test('confidence falls with distance, disagreement and missing data', () {
+      final good = at(FishingMethod.beach, raw(start));
+      expect(good.confidence, Confidence.high);
+      expect(good.doubts, isEmpty);
+      final f = parse(raw(start));
+      final hours = engine(FishingMethod.beach).scoreAll(f.hours, forecast: f, now: now);
+      expect(hours[24 * 6 + 10].confidence, isNot(Confidence.high));
+      final bare = parse(RawForecast(raw(start).weather, null));
+      final h = engine(FishingMethod.beach).scoreAll(bare.hours, forecast: bare, now: now)[10];
+      expect(h.confidence, Confidence.low);
+      expect(h.recommendable, isFalse);
+      expect(h.doubts.length, greaterThan(1));
+    });
+
+    test('every assessment is explained', () {
+      for (final m in FishingMethod.values) {
+        final j = judgements(at(m, raw(start)));
+        expect(j, hasLength(5));
+        for (final x in j) {
+          expect(x.why, isNotEmpty, reason: '${m.name} ${x.title}');
+        }
+        expect(j.map((x) => x.why).join().toLowerCase(), isNot(contains('safe')));
+      }
     });
 
     test('is deterministic', () {
@@ -84,6 +199,23 @@ void main() {
       expect(lake.score, greaterThan(offshore.score!));
       expect(methodProfiles.keys.toSet(), FishingMethod.values.toSet());
     });
+  });
+
+  test('a firmer warning replaces the weaker one of its kind', () {
+    final h = assessHazards(
+      parse(
+        raw(
+          start,
+          weather: {'wind_speed_10m': (_) => 55, 'wind_gusts_10m': (_) => 80},
+          marine: {'wave_height': (_) => 4.0},
+        ),
+      ).hours[12],
+      methodProfiles[FishingMethod.beach]!,
+    );
+    final all = distinctWarnings(h);
+    expect(all.where((m) => m.contains('ind')), hasLength(1));
+    expect(all.where((m) => m.contains('waves')), hasLength(1));
+    expect(all, everyElement(startsWith('Dangerous')));
   });
 
   group('missing data', () {

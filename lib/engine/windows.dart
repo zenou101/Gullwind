@@ -36,15 +36,16 @@ class FishingWindow {
           ? 1.0
           : 0);
 
-  Set<String> get cautions => {
-    for (final h in hours)
-      for (final z in h.hazards) z.message,
-  };
+  /// The hour that stands for the whole window.
+  HourScore get middle => hours[hours.length ~/ 2];
+
+  Set<String> get cautions => distinctWarnings([for (final h in hours) ...h.hazards]);
 
   /// Reasons taken from the factors that actually scored well.
   List<String> get reasons {
-    final mid = hours[hours.length ~/ 2];
-    final good = mid.factors.where((f) => f.score >= 70).toList()
+    final mid = middle;
+    // The weather factors appear twice, so the practical ones are left out.
+    final good = mid.factors.where((f) => f.score >= 70 && f.part != Part.practical).toList()
       ..sort((a, b) => (b.weight * b.score).compareTo(a.weight * a.score));
     return [for (final f in good.take(4)) _sentence(f.note)];
   }
@@ -86,20 +87,28 @@ class DaySummary {
 
   Rating get rating => Rating.of(score);
 
+  /// The hour that explains the day: the middle of its best window, or failing
+  /// that its best hour of daylight.
+  HourScore? get example {
+    if (best != null) return best!.middle;
+    HourScore? top;
+    for (final h in hours) {
+      if (h.daylight && h.score != null && (top == null || h.score! > top.score!)) top = h;
+    }
+    return top;
+  }
+
   HazardLevel get worstHazard => hours
       .where((h) => h.daylight)
       .fold(HazardLevel.none, (a, h) => h.hazardLevel.index > a.index ? h.hazardLevel : a);
 
-  Set<String> get hazardMessages {
-    final all = {
-      for (final h in hours)
-        if (h.daylight)
-          for (final z in h.hazards) z.message,
-    };
-    // The firm warning already says it.
-    if (all.contains(thunderForecast)) all.remove(thunderPossible);
-    return all;
-  }
+  /// Everything that could go wrong in daylight, before tidying up.
+  List<Hazard> get hazards => [
+    for (final h in hours)
+      if (h.daylight) ...h.hazards,
+  ];
+
+  Set<String> get hazardMessages => distinctWarnings(hazards);
 
   /// Why the day has no recommendation, from the hours' actual factors.
   List<String> get drawbacks {
@@ -111,13 +120,18 @@ class DaySummary {
     final worst = <String, FactorScore>{};
     final count = <String, int>{};
     for (final h in daytime) {
-      for (final f in h.factors.where((f) => f.score < 55)) {
+      for (final f in h.factors.where((f) => f.score < 55 && f.part != Part.conditions)) {
         count[f.id] = (count[f.id] ?? 0) + 1;
         if (worst[f.id] == null || f.score < worst[f.id]!.score) worst[f.id] = f;
       }
     }
+    // What makes fishing impractical comes before what makes fish shy.
+    int rank(String id) => worst[id]!.part == Part.practical ? 0 : 1;
     final ids = count.keys.toList()
-      ..sort((a, b) => (count[b]! * worst[b]!.weight).compareTo(count[a]! * worst[a]!.weight));
+      ..sort((a, b) {
+        final byPart = rank(a).compareTo(rank(b));
+        return byPart != 0 ? byPart : (count[b]! * worst[b]!.weight).compareTo(count[a]! * worst[a]!.weight);
+      });
     return [
       if (daytime.any((h) => h.weatherOnly)) 'Some sea data is missing here, so this leans on the weather.',
       for (final id in ids.take(3)) _sentence(worst[id]!.note),

@@ -58,6 +58,8 @@ class _WindPanelState extends State<WindPanel> {
     final from = h.windDirection == null ? '' : ' from the ${compassName(h.windDirection!)}';
     final top = hours.reduce((x, y) => y.windSpeed! > x.windSpeed! ? y : x);
     final o = widget.observed;
+    final afloat = widget.a.spot.method.afloat;
+    final out = h.windOpenWater;
     const soft = TextStyle(color: textSoft, fontSize: 16);
 
     return Panel(
@@ -72,7 +74,9 @@ class _WindPanelState extends State<WindPanel> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        current ? 'Wind now' : 'Wind ${whenName(t, widget.a.today)} at ${shortClock(t)}',
+                        current
+                            ? (afloat ? 'Wind on the water now' : 'Wind now')
+                            : 'Wind ${whenName(t, widget.a.today)} at ${shortClock(t)}',
                         style: soft,
                       ),
                       const SizedBox(height: 2),
@@ -120,11 +124,15 @@ class _WindPanelState extends State<WindPanel> {
             times: [for (var i = 0; i < 3; i++) shortClock(local(hours[(hours.length - 1) * i ~/ 2].time, zone))],
           ),
           const SizedBox(height: 12),
+          if (h.windSide != null) Text('${h.windSide!.label}.', style: soft),
+          if (!afloat && out != null && out >= speed + 5)
+            Text('Stronger out on the open water: about ${s.wind(out)}.', style: soft),
           if (h.windAgreement != null) Text('${h.windAgreement!.label}.', style: soft),
           if (o != null && o.isCurrent(widget.a.now))
             Text(
               'Measured ${s.wind(o.speed)}${o.direction == null ? '' : ' from the ${compassName(o.direction!)}'} '
-              'at ${o.station}, ${o.distanceKm.round()} km away, at ${clock(local(o.time, zone))}.',
+              'at ${o.station}, ${o.distanceKm.round()} km away, at ${clock(local(o.time, zone))}.'
+              '${widget.a.forecast.coastal && o.distanceKm > 3 ? ' It is often windier by the water.' : ''}',
               style: soft,
             ),
         ],

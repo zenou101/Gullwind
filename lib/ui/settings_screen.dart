@@ -32,7 +32,7 @@ const regulationLinks = {
 const privacyText = '''
 Gullwind has no accounts, no advertising and no tracking. Your spots, logbook, photos and settings stay on this phone.
 
-To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). The four-model wind forecast uses the same coordinates. To show measured wind, a box about 200 km across around the spot is sent to the United States National Weather Service (aviationweather.gov). Place searches send the words you type to Open-Meteo. The Map tab sends the corners of the area you are looking at to Open-Meteo, and downloads map pictures from OpenStreetMap (openstreetmap.org), which can tell roughly which area you are viewing. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
+To get a forecast, the coordinates of the selected spot, rounded to about 100 metres, are sent to Open-Meteo (open-meteo.com). The four-model wind forecast uses the same coordinates. To see which way the spot faces and what the wind is doing at sea, points up to about 25 km around it are sent too. If the spot has no wave forecast of its own, 40 points within 60 km around it are sent too. To show measured wind, a box about 200 km across around the spot is sent to the United States National Weather Service (aviationweather.gov). Place searches send the words you type to Open-Meteo. The Map tab sends the corners of the area you are looking at to Open-Meteo, and downloads map pictures from OpenStreetMap (openstreetmap.org), which can tell roughly which area you are viewing. Checking for updates contacts GitHub. Those services see your internet address, as any website does.
 
 Opening Windy, the Bureau of Meteorology or a fisheries website hands you to your web browser, and that site's own privacy policy applies. A Windy link contains the spot's coordinates.
 
@@ -44,9 +44,9 @@ Nothing leaves the phone otherwise unless you export your logbook yourself. Andr
 const sourcesText = '''
 Weather and marine forecasts, and place search: Open-Meteo.com (CC BY 4.0). Place data from GeoNames. Marine models include those of Copernicus Marine, ECMWF, NOAA NCEP, DWD and Copernicus C3S (ERA5-Ocean).
 
-Wind blends the ECMWF, DWD ICON, UK Met Office and NOAA GFS models, corrected against airport measurements. Measured airport wind: aviationweather.gov.
+Wind blends the ECMWF, DWD ICON, UK Met Office and NOAA GFS models. Inland it is corrected against airport measurements; on the coast it is mixed with the wind at sea. Measured airport wind: aviationweather.gov.
 
-Everything except the measured airport wind is a modelled forecast. Sea level and currents are coarse ocean model output and are not tide predictions. Nothing here is suitable for navigation.
+Everything except the measured airport wind is a modelled forecast. Wave heights are for open water, not breaking surf. Sea level and currents are coarse ocean model output and are not tide predictions. Nothing here is suitable for navigation.
 
 Sun and moon times are calculated on the phone.
 
@@ -106,7 +106,7 @@ class SettingsScreen extends StatelessWidget {
     final favourites = state.spots.where((x) => x.favourite).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      padding: EdgeInsets.fromLTRB(gutter(context), 0, gutter(context), 32),
       children: [
         Group('Fishing', [
           if (spot != null) ...[
@@ -331,7 +331,7 @@ class SpeciesScreen extends StatelessWidget {
     appBar: AppBar(title: const Text('Fish guide')),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(horizontal: gutter(context), vertical: 16),
         children: [
           for (final s in speciesList.skip(1))
             Panel(

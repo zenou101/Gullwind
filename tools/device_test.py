@@ -118,6 +118,9 @@ def popular_place():
     tap(r"^Fremantle$", wait=40)
     find("Best time to go|No favourable time|Not enough information", wait=60)
     shot("03-home")
+    find("Ease of fishing", scroll=True)
+    find("Confidence", scroll=True)
+    shot("03a-assessment")
     find("Likely .* to ", scroll=True)
     sh("input swipe 500 1500 500 700 600")
     time.sleep(1)
@@ -143,7 +146,7 @@ def sheltered_spot():
     tap(r"^Brisbane.*Queensland", wait=30)
     find("Brisbane.*tap to change", wait=30)
     shot("21-brisbane")
-    find("nearest open water", scroll=True, wait=30)
+    find("nearest open water|for the open sea", scroll=True, wait=30)
     shot("22-brisbane-sea")
 
 
@@ -292,6 +295,30 @@ def large_text():
         sh("settings put system font_scale 1.0")
 
 
+def screen_sizes():
+    # The same phone told to be a small phone, then a tablet.
+    try:
+        for name, size in (("small", "640x1136"), ("tablet", "1600x2560")):
+            sh(f"wm size {size}")
+            sh("wm density 320")
+            restart()
+            find("tap to change", wait=40)
+            time.sleep(3)
+            shot(f"24-{name}-home")
+            tap(r"Forecast.*Tab 2 of 5")
+            time.sleep(2)
+            shot(f"25-{name}-forecast")
+            tap(r"Map.*Tab 3 of 5")
+            find(r"\d:00", wait=60)
+            time.sleep(6)
+            shot(f"26-{name}-map")
+            tap(r"Spots.*Tab 4 of 5")
+            shot(f"27-{name}-spots")
+    finally:
+        sh("wm size reset")
+        sh("wm density reset")
+
+
 def gps_granted():
     sh(f"pm clear {APP}", check=True)
     sh(f"pm grant {APP} android.permission.ACCESS_FINE_LOCATION", check=True)
@@ -333,7 +360,7 @@ sh("settings put global hide_error_dialogs 1")
 time.sleep(45)
 adb("logcat", "-c", check=False)
 for fn in (install, gps_denied, popular_place, sheltered_spot, voice, forecast_and_day, weather_map, search, logbook, notifications,
-           update_check, persistence_and_upgrade, offline, large_text, gps_granted):
+           update_check, persistence_and_upgrade, offline, large_text, screen_sizes, gps_granted):
     step(fn.__name__, fn)
 
 crashes = [l for l in adb("logcat", "-d", check=False).splitlines() if "FATAL EXCEPTION" in l or f"ANR in {APP}" in l]

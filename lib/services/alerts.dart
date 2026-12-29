@@ -34,7 +34,7 @@ Alert? alertFor(Assessment a, Settings settings) {
     for (final FishingWindow w in day.windows) {
       if (w.start.isAfter(limit)) continue;
       if (w.score < settings.threshold || w.cautions.isNotEmpty) continue;
-      if (day.worstHazard == HazardLevel.hazardous) continue;
+      if (day.worstHazard == HazardLevel.hazardous || w.hours.any((h) => h.confidence == Confidence.low)) continue;
       final when = dayName(day.date, a.today);
       final start = local(w.start, a.location), end = local(w.end, a.location);
       return Alert(

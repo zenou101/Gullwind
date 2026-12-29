@@ -44,8 +44,7 @@ class FakeServer {
     client: MockClient((r) async {
       requests++;
       if (offline) throw http.ClientException('offline');
-      final f = raw(start);
-      return http.Response(r.url.host.startsWith('marine') ? f.marine! : f.weather, 200);
+      return answer(r.url, raw(start));
     }),
   );
 }
@@ -236,7 +235,7 @@ void main() {
       await state.start();
       await state.selectSpot(spot(id: null));
       final got = await state.conditionsFor(state.spot!, DateTime.utc(2026, 12, 27, 22), DateTime.utc(2026, 12, 28));
-      expect(got!['wind'], 11.2); // 8 km/h in the model, corrected.
+      expect(got!['wind'], 8.0); // The model's 8 km/h: no airport correction at the coast.
       expect(await state.conditionsFor(state.spot!, DateTime.utc(2025), DateTime.utc(2025, 1, 2)), isNull);
     });
 

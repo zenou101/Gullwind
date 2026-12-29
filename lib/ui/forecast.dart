@@ -32,7 +32,7 @@ class ForecastScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: state.refresh,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(gutter(context), 4, gutter(context), 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           SectionTitle('${state.spot!.name}: next 7 days'),
           if (!a.expired) _Week(state: state, a: a),

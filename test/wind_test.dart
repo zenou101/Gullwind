@@ -4,7 +4,9 @@ import 'package:fishmate/data/api.dart';
 import 'package:fishmate/data/db.dart';
 import 'package:fishmate/data/grid.dart';
 import 'package:fishmate/data/observed.dart';
+import 'package:fishmate/data/shore.dart';
 import 'package:fishmate/data/wind.dart';
+import 'package:fishmate/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -63,10 +65,68 @@ void main() {
     expect(blended.windSpeed, closeTo(30 * 1.188 + 1.71, 0.001));
     expect(blended.windGusts, 60);
     expect(blended.windAgreement, Agreement.close);
-    final plain = parseForecast(base, start, lat, lon).hours[24];
+    final plain = parseForecast(RawForecast(base.weather, base.marine), start, lat, lon).hours[24];
     expect(plain.windSpeed, closeTo(8 * 1.188 + 1.71, 0.001));
     expect(plain.windAgreement, isNull);
     expect(parseForecast(RawForecast(base.weather, null, '<html>'), start, lat, lon).hours[24].windSpeed, isNotNull);
+  });
+
+  group('at the coast', () {
+    HourData hour({double from = 270, String? shore, bool sea = true}) {
+      final r = raw(
+        start,
+        weather: {'wind_speed_10m': (_) => 10, 'wind_direction_10m': (_) => from, 'wind_gusts_10m': (_) => 20},
+        windAtSea: (_) => 40,
+        shore: shore,
+      );
+      return parseForecast(
+        sea ? r : RawForecast(r.weather, r.marine, r.wind, null, r.shore),
+        start,
+        lat,
+        lon,
+      ).hours[24];
+    }
+
+    test('wind off the water is the wind at sea, wind off the land is not', () {
+      expect(hour().windSpeed, closeTo(40, 0.01));
+      expect(hour(from: 90).windSpeed, closeTo(10, 0.01));
+      expect(hour(from: 180).windSpeed, inExclusiveRange(12, 38));
+      expect(hour(from: 90).windOpenWater, closeTo(40, 0.01));
+    });
+
+    test('it knows which way the wind meets the shore', () {
+      expect(hour().windSide, WindSide.onshore);
+      expect(hour(from: 90).windSide, WindSide.offshore);
+      expect(hour(from: 0).windSide, WindSide.across);
+      expect(hour(shore: coast((_, _) => true)).windSide, isNull, reason: 'water all around');
+    });
+
+    test('gusts are at least 40% above the wind', () => expect(hour().windGusts, closeTo(56, 0.01)));
+
+    test('inland spots ignore the sea', () {
+      final h = hour(shore: coast((_, _) => false));
+      expect(h.windSpeed, closeTo(10 * 1.188 + 1.71, 0.01));
+      expect(h.windOpenWater, isNull);
+    });
+
+    test('without the wind at sea the land forecast is used, never zero', () {
+      expect(hour(sea: false).windSpeed, closeTo(10 * 1.188 + 1.71, 0.01));
+      expect(hour(sea: false).windOpenWater, isNull);
+    });
+
+    test('an unreadable coast is unknown, not dry land', () {
+      expect(Shore.parse('{"elevation":[0,1]}'), isNull);
+      expect(Shore.parse('<html>'), isNull);
+      expect(Shore.parse(null), isNull);
+    });
+
+    test('anyone afloat gets the wind on the water', () {
+      final h = hour(from: 90);
+      expect(h.afloat.windSpeed, closeTo(40, 0.01));
+      expect(h.afloat.windHigh! - h.windHigh!, closeTo(30, 0.01));
+      expect(h.afloat.waveHeight, h.waveHeight);
+      expect(h.afloat.time, h.time);
+    });
   });
 
   test('the map corrects land but not open sea', () {
@@ -135,7 +195,9 @@ void main() {
         version: 1,
         onCreate: (db, v) async {
           await createSchema(db, v);
-          await db.execute('ALTER TABLE forecasts DROP COLUMN wind');
+          for (final c in ['wind', 'wind_sea', 'shore']) {
+            await db.execute('ALTER TABLE forecasts DROP COLUMN $c');
+          }
         },
       ),
     );
@@ -147,8 +209,9 @@ void main() {
     );
     final store = Store(db);
     expect((await store.spots()).single.name, 'Favourite Jetty');
-    await store.cacheForecast('k', const RawForecast('{}', null, 'w'), start);
-    expect((await store.cachedForecast('k'))!.raw.wind, 'w');
+    await store.cacheForecast('k', const RawForecast('{}', null, 'w', 's', 'c'), start);
+    final kept = (await store.cachedForecast('k'))!.raw;
+    expect([kept.wind, kept.windSea, kept.shore], ['w', 's', 'c']);
     await db.close();
     await databaseFactoryFfiNoIsolate.deleteDatabase(path);
   });

@@ -117,35 +117,56 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ),
             bottomNavigationBar: SafeArea(
               minimum: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-              child: Glass(
-                radius: 34,
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeBottom: true,
-                  // Without this the bar reserves room for the status bar.
-                  removeTop: true,
-                  // Keeps the five labels on one line at very large font sizes.
-                  // Inside removePadding, which would otherwise undo it.
-                  child: MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.05,
-                    child: NavigationBar(
-                      selectedIndex: _tab,
-                      onDestinationSelected: (i) => setState(() => _tab = i),
-                      destinations: const [
-                        NavigationDestination(
-                          icon: Icon(Icons.home_outlined),
-                          selectedIcon: Icon(Icons.home_rounded),
-                          label: 'Home',
+              child: Align(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Glass(
+                    radius: 34,
+                    // Room for the outer labels inside the rounded ends.
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeBottom: true,
+                        // Without this the bar reserves room for the status bar.
+                        removeTop: true,
+                        // Keeps the five labels on one line at very large font sizes.
+                        // Inside removePadding, which would otherwise undo it.
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.05,
+                          child: NavigationBarTheme(
+                            data: NavigationBarTheme.of(context).copyWith(
+                              labelTextStyle: WidgetStatePropertyAll(
+                                TextStyle(
+                                  fontSize: MediaQuery.sizeOf(context).width < 350 ? 11.5 : 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: textMain,
+                                ),
+                              ),
+                            ),
+                            child: NavigationBar(
+                              selectedIndex: _tab,
+                              onDestinationSelected: (i) => setState(() => _tab = i),
+                              destinations: const [
+                                NavigationDestination(
+                                  icon: Icon(Icons.home_outlined),
+                                  selectedIcon: Icon(Icons.home_rounded),
+                                  label: 'Home',
+                                ),
+                                NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Forecast'),
+                                NavigationDestination(
+                                  icon: Icon(Icons.map_outlined),
+                                  selectedIcon: Icon(Icons.map),
+                                  label: 'Map',
+                                ),
+                                NavigationDestination(icon: Icon(Icons.place_outlined), label: 'Spots'),
+                                NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Logbook'),
+                              ],
+                            ),
+                          ),
                         ),
-                        NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Forecast'),
-                        NavigationDestination(
-                          icon: Icon(Icons.map_outlined),
-                          selectedIcon: Icon(Icons.map),
-                          label: 'Map',
-                        ),
-                        NavigationDestination(icon: Icon(Icons.place_outlined), label: 'Spots'),
-                        NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Logbook'),
-                      ],
+                      ),
                     ),
                   ),
                 ),
