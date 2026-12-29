@@ -36,12 +36,13 @@ Future<AppState> stateWith({
   FishingMethod method = FishingMethod.jetty,
   DateTime Function()? clock,
   Future<http.Response> Function(http.Request)? handler,
+  Duration timeout = const Duration(seconds: 15),
 }) async {
   final state = AppState(
     store: await memoryStore(),
     api: OpenMeteoApi(
       delay: (_) async {},
-      timeout: const Duration(milliseconds: 200),
+      timeout: timeout,
       client: MockClient(
         handler ??
             (r) async {
@@ -97,7 +98,10 @@ void main() {
   });
 
   test('a connection that never answers ends in a message, not a spinner', () async {
-    final s = await stateWith(handler: (_) => Completer<http.Response>().future).timeout(const Duration(seconds: 10));
+    final s = await stateWith(
+      handler: (_) => Completer<http.Response>().future,
+      timeout: const Duration(milliseconds: 100),
+    ).timeout(const Duration(seconds: 20));
     expect(s.loading, isFalse);
     expect(s.error, contains('too long'));
   });

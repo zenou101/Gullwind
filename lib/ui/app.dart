@@ -95,10 +95,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             appBar: _tab == 0
                 ? null
                 : AppBar(
+                    // In line with the page below, which is narrower on wide screens.
+                    titleSpacing: _tab == 2 ? null : gutter(context, 20),
                     title: Text(const ['', 'Forecast', 'Map', 'Fishing spots', 'Logbook'][_tab]),
                     actions: [
                       SettingsButton(state: state),
-                      const SizedBox(width: 12),
+                      SizedBox(width: _tab == 2 ? 12 : gutter(context, 12)),
                     ],
                   ),
             // Lists scroll on under the glass bar; the builder passes its height down.

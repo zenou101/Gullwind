@@ -56,7 +56,7 @@ def find(pattern, wait=20, scroll=False):
         for label, x, y in seen:
             if re.search(pattern, label, re.I):
                 return x, y
-        if scroll and swipes < 8:
+        if scroll and swipes < 16:
             sh("input swipe 500 1600 500 700 300")
             swipes += 1
         elif time.time() > end:
@@ -168,7 +168,9 @@ def forecast_and_day():
     find("next 7 days")
     shot("06-forecast")
     tap(r"^Tomorrow")
-    find("Wind tomorrow at", wait=15)
+    find("Why |No favourable time", wait=15)
+    shot("07a-day-top")
+    find("Wind tomorrow at", scroll=True, wait=15)
     find("Hour by hour", scroll=True, wait=15)
     shot("07-day")
     sh("input swipe 500 1600 500 900 300")
@@ -276,7 +278,7 @@ def offline():
         find("Mandurah.*tap to change", wait=30)
         tap("Refresh forecast", scroll=True, wait=30)
         time.sleep(12)
-        for _ in range(6):  # back to the top, where the notice is
+        for _ in range(12):  # back to the top, where the notice is
             sh("input swipe 500 700 500 1900 200")
         find("No internet|took too long|Showing the saved forecast", scroll=False, wait=30)
         shot("14-offline")
@@ -313,6 +315,7 @@ def screen_sizes():
             time.sleep(6)
             shot(f"26-{name}-map")
             tap(r"Spots.*Tab 4 of 5")
+            find("Add by coordinates", wait=20)
             shot(f"27-{name}-spots")
     finally:
         sh("wm size reset")

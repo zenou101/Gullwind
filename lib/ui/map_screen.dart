@@ -258,7 +258,14 @@ class _MapScreenState extends State<MapScreen> {
             maxZoom: 12,
             backgroundColor: background,
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-            onMapReady: _load,
+            onMapReady: () {
+              // Centre the spot in the part of the map the panels leave clear:
+              // about 60 above and 200 plus the tab bar below.
+              if (spot != null) {
+                _map.move(LatLng(spot.latitude, spot.longitude), 7, offset: Offset(0, (60 - 200 - bottom) / 2));
+              }
+              _load();
+            },
             onPositionChanged: (_, _) => _moved(),
             onTap: (_, point) => setState(() => _picked = point),
           ),

@@ -257,23 +257,20 @@ class WindStrip extends StatelessWidget {
   final List<HourData> hours;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(5),
-      child: SizedBox(
+  Widget build(BuildContext context) {
+    final colors = [
+      for (final h in hours) h.windSpeed == null ? const Color(0x22FFFFFF) : layerColor(MapLayer.wind, h.windSpeed!),
+    ];
+    if (colors.isEmpty) return const SizedBox(height: 10);
+    // One gradient, because separate boxes show hairline seams between them.
+    return ExcludeSemantics(
+      child: Container(
         height: 10,
-        child: Row(
-          children: [
-            for (final h in hours)
-              Expanded(
-                child: ColoredBox(
-                  color: h.windSpeed == null ? const Color(0x22FFFFFF) : layerColor(MapLayer.wind, h.windSpeed!),
-                  child: const SizedBox.expand(),
-                ),
-              ),
-          ],
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(5),
+          gradient: LinearGradient(colors: colors.length == 1 ? [colors.first, colors.first] : colors),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

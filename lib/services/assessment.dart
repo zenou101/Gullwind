@@ -182,7 +182,10 @@ List<Judgement> judgements(HourScore h) {
       verdict: h.confidence.label,
       score: null,
       hazard: null,
-      why: h.doubts.isEmpty ? 'The weather models agree and nothing is missing.' : '${h.doubts.take(2).join('. ')}.',
+      why: h.doubts.isEmpty
+          ? 'The weather models agree and nothing is missing.'
+          : '${h.confidence == Confidence.high ? 'Good overall, with one catch: ' : ''}'
+                '${h.doubts.take(h.confidence == Confidence.high ? 1 : 2).join('. ')}.',
     ),
   ];
 }
