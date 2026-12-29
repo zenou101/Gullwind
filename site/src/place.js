@@ -73,7 +73,7 @@ export function drawPlace(app) {
       h('p.say', {}, pick ? 'The pick of a week with nothing better than fair.' : f.days.find((d) => d.drawbacks.length && d.score != null)?.drawbacks.slice(0, 2).join(' ') ?? ''));
     }
     if (f.cautions.length) out.push(h(`p.care${f.hazardous ? '.stop' : ''}`, {}, h('b', {}, f.hazardous ? 'Dangerous conditions today or tomorrow. ' : 'Take care today or tomorrow. '), `${f.cautions.join('. ')}.`));
-    if (app.problem || f.stale) out.push(h('p.care', {}, `${app.problem ?? ''} Showing the forecast saved ${weekday(app.wall(f.fetchedAt))} at ${clock(app.wall(f.fetchedAt), true)}.`.trim()));
+    if (app.problem || f.stale || !navigator.onLine) out.push(h('p.care', {}, `${app.problem ?? (navigator.onLine ? '' : 'No internet.')} Showing the forecast saved ${weekday(app.wall(f.fetchedAt))} at ${clock(app.wall(f.fetchedAt), true)}.`.trim()));
     const fact = (label, v, u, tail) => h('div', {}, h('span', {}, label), h('b', {}, v == null ? '–' : `${v}`, v == null ? '' : h('small', {}, ` ${u}`)), h('span', {}, tail || '\u00a0'));
     const later = f.hours[1]?.tide, tide = hour.tide == null || later == null ? null : later > hour.tide ? 'Rising' : 'Falling';
     out.push(h('div.now', {},

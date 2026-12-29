@@ -79,6 +79,9 @@ class App {
     small.addEventListener('change', () => this.pad());
     setInterval(() => this.refresh(), 5 * 6e4);
     document.addEventListener('visibilitychange', () => document.hidden || this.refresh());
+    // Without internet at the start there is no map to bring back to life.
+    addEventListener('online', () => (maps ? this.spot && this.load() : location.reload()));
+    addEventListener('offline', () => this.forecast && drawPlace(this));
   }
 
   /** Moves an open page on to newer maps and forecasts. */
@@ -498,3 +501,4 @@ class App {
 }
 
 new App().start();
+navigator.serviceWorker?.register('sw.js').catch(() => {});
