@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'api.dart';
 
-const repository = 'zenou101/Gullwind';
+const repository = 'zenou101/nagi';
 
 class Release {
   const Release(this.version, this.notes, this.apkUrl, this.pageUrl);

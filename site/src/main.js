@@ -479,7 +479,7 @@ class App {
       h('p', {}, 'Everything except the radar is a computer forecast, not a measurement. Nothing here is for navigation.'),
       h('h3', {}, 'Your privacy'),
       h('p', {}, 'nagi. has no accounts, adverts or tracking. Your places and settings stay in this browser. To get a forecast, the position of the place is sent to Open-Meteo. The words you search for go there too. OpenFreeMap and RainViewer can tell roughly which part of the map you look at. The page is hosted by GitHub. As with any website, those services see your internet address.'),
-      h('p', {}, h('a', { href: 'https://github.com/zenou101/Gullwind', target: '_blank', rel: 'noopener' }, 'Source code and Android app')),
+      h('p', {}, h('a', { href: 'https://github.com/zenou101/nagi', target: '_blank', rel: 'noopener' }, 'Source code and Android app')),
       h('p', {}, h('button.plain', { onclick: async () => {
         if (!confirm('Delete your saved places, settings and forecasts from this browser? This cannot be undone.')) return;
         localStorage.removeItem('nagi');

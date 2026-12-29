@@ -4,7 +4,7 @@
 
 A weather map for Australian recreational fishers that also says when to go, with the reasons and any weather hazard.
 
-**Open it now: [zenou101.github.io/Gullwind](https://zenou101.github.io/Gullwind/)** (any phone, tablet or computer, nothing to install). There is also an Android app.
+**Open it now: [zenou101.github.io/nagi](https://zenou101.github.io/nagi/)** (any phone, tablet or computer, nothing to install). There is also an Android app.
 
 - Moving maps of wind, gusts, rain, radar, waves, swell, currents, sea temperature, cloud, pressure and air temperature
 - Hour-by-hour tables, charts, a comparison of forecast models, air quality, UV and upper-air winds for any place
@@ -19,7 +19,7 @@ A weather map for Australian recreational fishers that also says when to go, wit
 
 ## Install the Android app
 
-1. On your Android phone (7.0 or later), open the [latest release](https://github.com/zenou101/Gullwind/releases/latest).
+1. On your Android phone (7.0 or later), open the [latest release](https://github.com/zenou101/nagi/releases/latest).
 2. Download `nagi-<version>.apk`.
 3. Open the file. Android asks you to allow installs from your browser; allow it, then tap **Install**.
 

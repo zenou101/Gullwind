@@ -12,7 +12,7 @@ import 'dart:ui' as ui;
 import 'api.dart';
 import 'grid.dart';
 
-const siteMaps = 'https://zenou101.github.io/Gullwind/wx/';
+const siteMaps = 'https://zenou101.github.io/nagi/wx/';
 
 /// Which picture holds each layer. Air quality is not among them.
 const _files = {

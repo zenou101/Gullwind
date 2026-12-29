@@ -2,7 +2,7 @@
 
 Gullwind is now called nagi. It installs over Gullwind and FishMate and keeps your spots, logbook and settings.
 
-- There is a website too: https://zenou101.github.io/Gullwind/
+- There is a website too: https://zenou101.github.io/nagi/
 - The app opens on the weather map, with your best time to go underneath. Tabs are now Map, Today, Week, Spots and Logbook.
 - Weather maps cover all of Australia and are prepared in advance, so moving the map no longer waits for a download.
 - New maps: gusts, rain radar, cloud, pressure, sea temperature, currents and air quality. Seven days ahead instead of three.

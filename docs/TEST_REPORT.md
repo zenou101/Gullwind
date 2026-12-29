@@ -6,7 +6,7 @@
 
 ## Emulator tests (Android 10 and Android 15)
 
-All 17 checks passed on both versions ([run](https://github.com/zenou101/Gullwind/actions/runs/52472018916)): install, location refused, live forecast with the five assessments, waves at Fremantle and at Brisbane (borrowed from 28 km away), spoken forecast button, day detail, all five map layers, place search, logbook, notification settings, update check, data kept after reinstall, offline, large text, small-phone and tablet sizes, GPS location, and no crashes. An earlier run failed three checks because the test script stopped scrolling too early on the longer pages.
+All 17 checks passed on both versions ([run](https://github.com/zenou101/nagi/actions/runs/52472018916)): install, location refused, live forecast with the five assessments, waves at Fremantle and at Brisbane (borrowed from 28 km away), spoken forecast button, day detail, all five map layers, place search, logbook, notification settings, update check, data kept after reinstall, offline, large text, small-phone and tablet sizes, GPS location, and no crashes. An earlier run failed three checks because the test script stopped scrolling too early on the longer pages.
 
 ## Accuracy against measurements
 
