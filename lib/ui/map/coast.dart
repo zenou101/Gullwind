@@ -4,7 +4,6 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -21,7 +20,7 @@ Offset _unit(double lon, double lat) {
 }
 
 /// Short runs of coast with their extents, so only those in view are drawn.
-typedef Coast = List<({Rect box, Float32List points})>;
+typedef Coast = List<({Rect box, Float64List points})>;
 typedef Town = ({String name, double lat, double lon, Offset at, int rank});
 
 Coast parseCoast(String body) {
@@ -33,7 +32,7 @@ Coast parseCoast(String body) {
         for (var from = 0; from < ring.length - 1; from += run)
           () {
             final part = ring.sublist(from, math.min(from + run + 1, ring.length)).cast<List>();
-            final points = Float32List(part.length * 2);
+            final points = Float64List(part.length * 2);
             var box = Rect.zero;
             for (var i = 0; i < part.length; i++) {
               final at = _unit((part[i][0] as num).toDouble(), (part[i][1] as num).toDouble());
@@ -116,17 +115,32 @@ class _CoastPainter extends CustomPainter {
     final view = Rect.fromLTWH(origin.dx / world, origin.dy / world, size.width / world, size.height / world);
     canvas
       ..save()
-      ..clipRect(Offset.zero & size)
-      ..translate(-origin.dx, -origin.dy)
-      ..scale(world);
+      ..clipRect(Offset.zero & size);
     final line = Paint()
       ..color = const Color(0xD9061826)
-      ..strokeWidth = (camera.zoom < 5 ? 0.9 : 1.5) / world
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = camera.zoom < 5 ? 0.9 : 1.5
+      ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
+    final near = view.inflate(4 / world);
+    final path = Path();
     for (final run in coast) {
-      if (run.box.overlaps(view.inflate(2 / world))) canvas.drawRawPoints(ui.PointMode.polygon, run.points, line);
+      if (!run.box.overlaps(near)) continue;
+      // Placed on the screen here, in pixels: a phone's graphics chip drops
+      // lines this short if it is left to enlarge them. Points closer than
+      // the eye can tell apart are skipped.
+      final p = run.points;
+      var x = p[0] * world - origin.dx, y = p[1] * world - origin.dy;
+      path.moveTo(x, y);
+      for (var i = 2; i < p.length; i += 2) {
+        final nx = p[i] * world - origin.dx, ny = p[i + 1] * world - origin.dy;
+        if ((nx - x).abs() + (ny - y).abs() < 1.5 && i < p.length - 2) continue;
+        path.lineTo(x = nx, y = ny);
+      }
     }
-    canvas.restore();
+    canvas
+      ..drawPath(path, line)
+      ..restore();
     if (camera.zoom >= streetZoom) return;
 
     final rank = camera.zoom < 4.6
@@ -135,10 +149,15 @@ class _CoastPainter extends CustomPainter {
         ? 2
         : 9;
     final taken = <Rect>[];
+    if (pin case (final lat, final lon)) {
+      // The marker stands on its place, 48 pixels tall.
+      final at = _unit(lon, lat) * world - Offset(origin.dx, origin.dy);
+      taken.add(Rect.fromLTWH(at.dx - 18, at.dy - 46, 36, 48));
+    }
     for (final t in towns) {
       if (t.rank > rank) continue;
       if (pin != null && (t.lat - pin!.$1).abs() + (t.lon - pin!.$2).abs() < 0.08) continue;
-      final at = t.at * world - Offset(origin.dx.toDouble(), origin.dy.toDouble());
+      final at = t.at * world - Offset(origin.dx, origin.dy);
       if (!(Offset.zero & size).contains(at)) continue;
       final said = value?.call(t.lat, t.lon);
       final words = _words(t.name, said);

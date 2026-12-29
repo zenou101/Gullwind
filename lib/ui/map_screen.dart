@@ -449,7 +449,11 @@ class _MapScreenState extends State<MapScreen> {
               _ready = true;
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (!mounted) return;
-                if (spot != null) _centre(LatLng(spot.latitude, spot.longitude), 7);
+                if (spot != null) {
+                  _centre(LatLng(spot.latitude, spot.longitude), 7);
+                } else {
+                  _centre(const LatLng(-27, 134), wide ? 4 : 3.2);
+                }
                 _load();
               });
             },
@@ -786,7 +790,8 @@ class _MapScreenState extends State<MapScreen> {
     final g = _grid;
     if (g == null) return null;
     final at = g.bounds.locate(lat, lon), value = g.sample(_nearest(g.times, _time), at.u, at.v);
-    return value == null ? null : g.layer.number(value, widget.state.settings);
+    if (value == null || (g.layer == MapLayer.rain && value < 0.1)) return null;
+    return g.layer.number(value, widget.state.settings);
   }
 
   Widget _bubble(LatLng p) {

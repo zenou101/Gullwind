@@ -393,7 +393,7 @@ void showMessage(BuildContext context, String text) {
     ..showSnackBar(
       SnackBar(
         backgroundColor: cardAlt,
-        duration: const Duration(seconds: 6),
+        duration: const Duration(seconds: 12),
         content: Text(text, style: const TextStyle(color: textMain, fontSize: 17)),
       ),
     );

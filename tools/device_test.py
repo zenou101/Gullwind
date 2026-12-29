@@ -233,9 +233,12 @@ def map_playback():
             time.sleep(1)
         raise AssertionError("no time on the map")
     before = shown()
-    tap("^Play forecast")
+    # The button is not looked up again: a playing map cannot be read.
+    x, y = find("^Play forecast")
+    sh(f"input tap {x} {y}")
     time.sleep(8)
-    tap("^Pause forecast")
+    sh(f"input tap {x} {y}")
+    time.sleep(3)
     after = shown()
     shot("19-map-played")
     if before == after:
