@@ -91,7 +91,7 @@ def restart():
 def today():
     """The app opens on the map; the spot's own page is the second tab."""
     restart()
-    tap(r"Today.*Tab 2 of 5", wait=40)
+    tap(r"Today.*Tab 2 of 5", wait=90)
 
 
 def layer(name):
@@ -130,7 +130,15 @@ def install():
 def gps_denied():
     tap("Use my location")
     tap(r"^(don.t allow|deny)$")
-    find("does not have permission", wait=10)
+    try:
+        find("does not have permission", wait=10)
+    except AssertionError:
+        # The message leaves after 12 seconds, and reading the screen can take
+        # longer than that on Android 10. Ask, and refuse, once more.
+        tap("Use my location")
+        if any(re.search(r"^(don.t allow|deny)$", n[0], re.I) for n in nodes()):
+            tap(r"^(don.t allow|deny)$")
+        find("does not have permission", wait=20)
     shot("02-location-refused")
 
 
