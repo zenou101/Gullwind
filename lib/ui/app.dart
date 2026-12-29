@@ -12,6 +12,7 @@ import 'forecast.dart';
 import 'home.dart';
 import 'logbook.dart';
 import 'map_screen.dart';
+import 'scene.dart';
 import 'settings_screen.dart';
 import 'spots.dart';
 
@@ -106,7 +107,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 top: _tab != 0,
                 bottom: false,
                 child: switch (_tab) {
-                  0 => HomeScreen(state: state),
+                  0 => StatusStrip(child: HomeScreen(state: state)),
                   1 => ForecastScreen(state: state),
                   2 => MapScreen(state: state),
                   3 => SpotsScreen(state: state, onChosen: () => setState(() => _tab = 0)),

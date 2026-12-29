@@ -10,6 +10,9 @@ import '../models/models.dart';
 import 'astro.dart';
 import 'profiles.dart';
 
+const thunderForecast = 'Thunderstorms forecast: lightning risk';
+const thunderPossible = 'Thunderstorms possible';
+
 enum Rating {
   excellent('Excellent'),
   good('Good'),
@@ -336,9 +339,9 @@ List<Hazard> assessHazards(HourData h, MethodProfile p) {
   final out = <Hazard>[];
   final code = h.weatherCode;
   if (code != null && code >= 95) {
-    out.add(const Hazard(HazardLevel.hazardous, 'Thunderstorms forecast: lightning risk'));
+    out.add(const Hazard(HazardLevel.hazardous, thunderForecast));
   } else if ((h.cape ?? 0) >= 1000 && (h.rainProbability ?? 0) >= 40) {
-    out.add(const Hazard(HazardLevel.caution, 'Thunderstorms possible'));
+    out.add(const Hazard(HazardLevel.caution, thunderPossible));
   }
   if (code == 65 || code == 67 || code == 82 || (h.precipitation ?? 0) >= 10) {
     out.add(const Hazard(HazardLevel.caution, 'Heavy rain forecast'));

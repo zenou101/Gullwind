@@ -61,7 +61,7 @@ class SettingsButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Settings',
     iconSize: 28,
-    style: IconButton.styleFrom(backgroundColor: const Color(0x3D061826), minimumSize: const Size.square(52)),
+    style: IconButton.styleFrom(backgroundColor: const Color(0x29FFFFFF), minimumSize: const Size.square(52)),
     icon: const Icon(Icons.settings_outlined, color: textMain),
     onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(state: state))),
   );

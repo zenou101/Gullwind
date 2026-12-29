@@ -56,15 +56,17 @@ class DayScreen extends StatelessWidget {
           );
         }
         return Scaffold(
-          body: ListView(
-            padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
-            children: [
-              _hero(context, a, day),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _content(context, a, day)),
-              ),
-            ],
+          body: StatusStrip(
+            child: ListView(
+              padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+              children: [
+                _hero(context, a, day),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _content(context, a, day)),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -237,13 +239,13 @@ class DayScreen extends StatelessWidget {
       Panel(
         child: Column(
           children: [
-            Fact(Icons.wb_twilight_rounded, 'Sunrise and sunset', '${at(sun.rise)}  ·  ${at(sun.set)}'),
+            Fact(Icons.wb_twilight_rounded, 'Sunrise and sunset', '${at(sun.rise)} and ${at(sun.set)}'),
             Fact(
               Icons.dark_mode_outlined,
               'Moon',
               '${moon.name}, ${(moon.illumination * 100).round()}% lit, day ${moon.ageDays.round()} of 29',
             ),
-            Fact(Icons.nights_stay_outlined, 'Moonrise and moonset', '${at(moonRise.rise)}  ·  ${at(moonRise.set)}'),
+            Fact(Icons.nights_stay_outlined, 'Moonrise and moonset', '${at(moonRise.rise)} and ${at(moonRise.set)}'),
             if (state.settings.solunar) ...[
               for (final p in solunarPeriods(midnight, spot.latitude, spot.longitude))
                 Fact(

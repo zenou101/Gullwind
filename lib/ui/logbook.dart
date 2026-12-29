@@ -96,8 +96,18 @@ class _Patterns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[
+      Wrap(
+        spacing: 28,
+        runSpacing: 8,
+        children: [
+          BigValue('${stats.total.fish}', 'fish', size: 44),
+          if (stats.total.fish > 0) BigValue(stats.total.perHour.toStringAsFixed(1), 'an hour', size: 44),
+        ],
+      ),
+      const SizedBox(height: 6),
       Text(
-        '${stats.total.trips} ${stats.total.trips == 1 ? 'trip' : 'trips'}, ${stats.successful} with fish. ${_rate(stats.total)}.',
+        '${stats.total.trips} ${stats.total.trips == 1 ? 'trip' : 'trips'}, ${stats.successful} with fish, '
+        '${stats.total.hours.toStringAsFixed(1)} hours fished.',
       ),
     ];
     if (!stats.enough) {

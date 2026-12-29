@@ -90,11 +90,16 @@ class DaySummary {
       .where((h) => h.daylight)
       .fold(HazardLevel.none, (a, h) => h.hazardLevel.index > a.index ? h.hazardLevel : a);
 
-  Set<String> get hazardMessages => {
-    for (final h in hours)
-      if (h.daylight)
-        for (final z in h.hazards) z.message,
-  };
+  Set<String> get hazardMessages {
+    final all = {
+      for (final h in hours)
+        if (h.daylight)
+          for (final z in h.hazards) z.message,
+    };
+    // The firm warning already says it.
+    if (all.contains(thunderForecast)) all.remove(thunderPossible);
+    return all;
+  }
 
   /// Why the day has no recommendation, from the hours' actual factors.
   List<String> get drawbacks {

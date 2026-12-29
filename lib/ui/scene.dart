@@ -114,7 +114,9 @@ class _SeaSceneState extends State<SeaScene> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) => Stack(
     children: [
       Positioned.fill(
-        child: RepaintBoundary(child: CustomPaint(painter: _ScenePainter(widget.look, widget.sea, _seconds))),
+        child: RepaintBoundary(
+          child: CustomPaint(painter: _ScenePainter(widget.look, widget.sea, widget.gap, _seconds)),
+        ),
       ),
       Padding(
         padding: EdgeInsets.only(bottom: widget.sea + widget.gap),
@@ -127,10 +129,52 @@ class _SeaSceneState extends State<SeaScene> with SingleTickerProviderStateMixin
   );
 }
 
+/// Fades a dark strip in behind the clock and battery once [child] scrolls.
+class StatusStrip extends StatefulWidget {
+  const StatusStrip({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<StatusStrip> createState() => _StatusStripState();
+}
+
+class _StatusStripState extends State<StatusStrip> {
+  bool _scrolled = false;
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
+    onNotification: (n) {
+      final scrolled = n.metrics.pixels > 4;
+      if (n.depth == 0 && n.metrics.axis == Axis.vertical && scrolled != _scrolled) {
+        setState(() => _scrolled = scrolled);
+      }
+      return false;
+    },
+    child: Stack(
+      children: [
+        widget.child,
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: MediaQuery.paddingOf(context).top,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _scrolled ? 1 : 0,
+              duration: const Duration(milliseconds: 150),
+              child: const ColoredBox(color: background),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _ScenePainter extends CustomPainter {
-  _ScenePainter(this.look, this.sea, this.seconds) : super(repaint: seconds);
+  _ScenePainter(this.look, this.sea, this.gap, this.seconds) : super(repaint: seconds);
   final SeaLook look;
-  final double sea;
+  final double sea, gap;
   final ValueNotifier<double> seconds;
 
   static double _noise(int seed) {
@@ -164,9 +208,10 @@ class _ScenePainter extends CustomPainter {
   void _stars(Canvas canvas, double w, double horizon) {
     final alpha = look.night * (1 - look.cloud) * 0.8;
     if (alpha <= 0.02) return;
-    for (var i = 0; i < 46; i++) {
+    for (var i = 0; i < 30; i++) {
       canvas.drawCircle(
-        Offset(_noise(i) * w, _noise(i + 90) * horizon * 0.9),
+        // Kept to the open sky: behind words they read as stray full stops.
+        Offset(_noise(i) * w, horizon - 14 - _noise(i + 90) * gap),
         0.6 + _noise(i + 40),
         Paint()..color = Colors.white.withValues(alpha: alpha * (0.35 + 0.65 * _noise(i + 7))),
       );

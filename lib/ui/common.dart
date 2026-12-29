@@ -96,6 +96,7 @@ ThemeData appTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
     ),
     dialogTheme: const DialogThemeData(backgroundColor: cardAlt),
+    sliderTheme: const SliderThemeData(inactiveTrackColor: Color(0x4DFFFFFF)),
     // A clear on and off, unlike two shades of the same colour.
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(textMain),

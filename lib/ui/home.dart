@@ -194,7 +194,7 @@ class _SpotSelector extends StatelessWidget {
   final AppState state;
 
   static final _chip = OutlinedButton.styleFrom(
-    backgroundColor: const Color(0x3D061826),
+    backgroundColor: const Color(0x29FFFFFF),
     padding: const EdgeInsets.symmetric(horizontal: 18),
     minimumSize: const Size(64, 48),
     textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
