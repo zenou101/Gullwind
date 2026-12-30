@@ -6,10 +6,7 @@
 
 ## Emulator tests (Android 10 and Android 15)
 
-[This run](https://github.com/zenou101/nagi/actions/runs/52544490762) installed the app and used it: location refused, live forecast, borrowed waves, spoken forecast button, week and day pages, all twelve map layers, map playback, search, logbook, notification settings, update check, data kept after reinstall, offline, large text, small-phone and tablet sizes, GPS, and crashes in the log.
-
-- Android 15: 18 of 18 passed.
-- Android 10: 16 of 18 passed. "Location refused" and "screen sizes" failed because the test tool did not find text in time. The screenshots taken at that moment show the text on screen. The script now waits longer.
+[This run](https://github.com/zenou101/nagi/actions/runs/52549544599) installed the app and used it: location refused, live forecast, borrowed waves, spoken forecast button, week and day pages, all twelve map layers, map playback, search, logbook, notification settings, update check, data kept after reinstall, offline, large text, small-phone and tablet sizes, GPS, and crashes in the log. All 18 checks passed on both versions. The released file is that build, signed with the release key.
 
 Earlier runs of this version found faults that are now fixed: no coastline or town names when street map pictures did not arrive, a dark map while they loaded, a dotted coastline, and Australia half hidden behind the panel on first opening.
 
